@@ -66,6 +66,14 @@ silently doing nothing.
 - The watch page on a phone gives the picture the full width, with the details
   below it. Before, the details kept their width and the picture was about
   40 px wide.
+- On a phone, the watch page's Unmute, Fullscreen, Stop and Edit configuration
+  buttons can be reached. They lay past the edge of the screen.
+- A live picture that stops says so. The watch page, the console, montage and
+  cycle say "No picture since 08:41:20" on the picture instead of LIVE, on
+  every player and both engines, and on zm-next they say why. Before, the last
+  picture stayed up as LIVE with its old frame rate.
+- What zm-next reports about a camera is in plain words, such as "The camera
+  stopped sending" for "End of file". The original is still shown for support.
 - A finger scrolls the page when it starts on the live picture or the event
   player, and a pinch there zooms the picture and not the page as well.
 

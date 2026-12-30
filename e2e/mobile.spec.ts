@@ -161,6 +161,22 @@ test.describe('Mobile (390 px)', () => {
   // On its side a phone shows little but the picture, so a swipe over the
   // picture has to scroll. The swipe is Chrome's own (over CDP):
   // Playwright's touchscreen only taps.
+  // The bars that hold them hid what didn't fit, and nothing scrolled to it.
+  test('modern: every control of the watch page can be reached @route:monitors.watch', async ({ loggedInPage: page }) => {
+    test.skip(!(await withCamera(page, { sound: true })), 'no canvas streams in this browser');
+    await gotoSkin(page, `/monitors/${SEED.monitors.frontDoor}`, 'modern');
+    await expect(page.getByTitle('Viewing FPS')).toHaveText(/\d/, { timeout: 15_000 });
+    for (const name of ['Unmute', 'Fullscreen', 'Pause', 'Stop', 'Force Alarm', 'Edit configuration']) {
+      const button = page.getByRole('button', { name, exact: true });
+      await expect(button).toBeVisible();
+      // What a finger at its middle would touch, without scrolling first.
+      expect(await button.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      }), name).toBe(true);
+    }
+  });
+
   for (const skin of SKINS) {
     test(`${skin}: a picture that stopped says so inside the picture @route:monitors.watch`, async ({ loggedInPage: page }) => {
       test.skip(!(await withCamera(page)), 'no canvas streams in this browser');

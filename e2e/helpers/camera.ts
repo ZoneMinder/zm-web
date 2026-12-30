@@ -14,12 +14,13 @@ declare global {
  * succeeds, and the page's WebRTC session gets a moving canvas for its track.
  * The connection is stood in for, the picture and the player are real. Like a
  * real session, it stays up when the pictures stop. Call it before the page
- * loads; false when this browser can't make a stream from a canvas.
+ * loads; false when this browser can't make a stream from a canvas. `sound`
+ * adds an audio track, which brings out the volume controls.
  */
-export async function withCamera(page: Page): Promise<boolean> {
+export async function withCamera(page: Page, { sound = false } = {}): Promise<boolean> {
   await page.route('**/api/v3/live/*/start', (route) =>
     route.fulfill({ json: { webrtc_signaling: '/e2e-camera/ws' } }));
-  await page.addInitScript(() => {
+  await page.addInitScript((withSound) => {
     window.e2eCameraFps = 10;
 
     const canvas = document.createElement('canvas');
@@ -44,6 +45,7 @@ export async function withCamera(page: Page): Promise<boolean> {
       ontrack: ((event: unknown) => void) | null = null;
       setRemoteDescription() {
         const stream = canvas.captureStream();
+        if (withSound) stream.addTrack(new AudioContext().createMediaStreamDestination().stream.getAudioTracks()[0]);
         this.ontrack?.({ track: stream.getVideoTracks()[0], streams: [stream] });
         return Promise.resolve();
       }
@@ -75,7 +77,7 @@ export async function withCamera(page: Page): Promise<boolean> {
       construct: (Real, args: [string, string?]) =>
         (String(args[0]).includes('/e2e-camera/') ? new Signalling() : new Real(...args)),
     });
-  });
+  }, sound);
   return page.evaluate(() => 'captureStream' in HTMLCanvasElement.prototype);
 }
 

@@ -390,14 +390,16 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
       {!stills && (isActive || isStreaming) && (
         <div className="absolute inset-x-0 bottom-0 px-2 py-1.5 bg-black/55 z-10">
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5 shrink-0" data-testid="watch-stream-state">
-              <span aria-hidden className={clsx('w-1.5 h-1.5 rounded-full', streamStateMark.dot)} />
-              <span className={clsx('text-xs font-medium', streamStateMark.text)}>
+            <span className="flex items-center gap-1.5 min-w-0" data-testid="watch-stream-state">
+              <span aria-hidden className={clsx('w-1.5 h-1.5 rounded-full shrink-0', streamStateMark.dot)} />
+              <span className={clsx('text-xs font-medium truncate', streamStateMark.text)}>
                 {streamStateMark.label} {isStreaming && <>&middot; {protocolLabel}</>}
               </span>
             </span>
 
-            {/* Runtime: capture-process state + fps (legacy State / Capturing FPS readout) */}
+            {/* Runtime: capture-process state + fps (legacy State / Capturing
+                FPS readout). On a phone it gives way to the buttons. */}
+            <div className="min-w-0 truncate" style={{ flexShrink: 99 }}>
             {runtime && (
               <span className="text-xs font-mono tabular-nums text-white/70 whitespace-nowrap" data-testid="watch-runtime">
                 {liveAlarm.state ? (
@@ -432,10 +434,11 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
             )}
 
             {liveStats && (
-              <span className="text-xs font-mono tabular-nums text-white/70 whitespace-nowrap">
+              <span className="ms-3 text-xs font-mono tabular-nums text-white/70 whitespace-nowrap">
                 {t('{{count}} packets', { count: liveStats.packets_processed })}
               </span>
             )}
+            </div>
 
             <div className="ms-auto flex items-center gap-1 shrink-0">
               {hasAudio && (
@@ -952,7 +955,7 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
             </div>
           )}
 
-          <div className="ms-auto flex items-center gap-2 shrink-0">
+          <div className="ms-auto flex flex-wrap items-center gap-2">
             {canViewSystem && !page.isWebSite && (
               <button
                 type="button"
@@ -1053,7 +1056,7 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
             </button>
 
             <RequirePerm feature="monitors" level="Edit">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {/* Enable / Disable Alarms (`zmu -c` / `-n`). Amber while
                     alarms are off, since that is a state worth noticing. */}
                 {liveAlarm.ready && (
