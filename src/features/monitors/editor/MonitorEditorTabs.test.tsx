@@ -202,6 +202,9 @@ describe('MonitorEditor — ONVIF tab', () => {
     // Event listener, SOAP WS-Addressing compliance and event tags.
     const switches = screen.getAllByRole('switch');
     expect(switches).toHaveLength(3);
+    // The field's name, not "Disabled" three times over.
+    expect(switches[0]).toHaveAccessibleName(/listener/i);
+    expect(new Set(switches.map((el) => el.getAttribute('aria-label'))).size).toBe(3);
     await user.click(switches[0]);
     expect(switches[0]).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByText(/unsaved change/i)).toBeInTheDocument();
