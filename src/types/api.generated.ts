@@ -7125,6 +7125,14 @@ export interface components {
             /** @description Null: the address decides. */
             pictures_leave_network?: boolean | null;
         };
+        /** @description What a server did with a setting that was changed on another. */
+        VisionReloadResponse: {
+            /**
+             * Format: int32
+             * @description Monitors of this server that are given the setting.
+             */
+            workers: number;
+        };
         /** @description Who looks at the pictures of the whole installation. */
         VisionSettingsRequest: {
             /**
@@ -7184,6 +7192,11 @@ export interface components {
             providers: components["schemas"]["VisionProvider"][];
             /** @description Null: the provider's own address. */
             server_url?: string | null;
+            /**
+             * @description Only after a change, and with several servers: how each of the others took it.
+             *     `problems` names those whose cameras still use the old setting.
+             */
+            servers?: components["schemas"]["ServerResult"][];
         };
         VisionTestError: {
             /**
