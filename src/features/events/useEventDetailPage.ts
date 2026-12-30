@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { frameSeekSeconds } from './frameSeek';
+import { frameSeekSeconds, instantSeekSeconds } from './frameSeek';
 import { useTranslation } from 'react-i18next';
 import {
   getEvent,
@@ -861,6 +861,18 @@ export function useEventDetailPage(id: number): EventDetailPageState {
     seekedFor.current = key;
     seekTo(t);
   }, [event, requestedFrame, frameCount, eventLength]);
+
+  // `?at=`: seek to that moment, once per event. Attaching the video resets
+  // its position, so this waits until the player has read the video's length.
+  const requestedAt = listSearch.at;
+  const seekedToMomentIn = useRef<number | null>(null);
+  useEffect(() => {
+    if (!event || metaDuration === 0 || seekedToMomentIn.current === event.id) return;
+    const t = instantSeekSeconds(requestedAt, event.start_date_time, metaDuration);
+    if (t == null || !videoRef.current) return;
+    seekedToMomentIn.current = event.id;
+    seekTo(t);
+  }, [event, requestedAt, metaDuration]);
   const stepForward = () => {
     const el = videoRef.current;
     if (el && secondsPerFrame > 0) seekTo(el.currentTime + secondsPerFrame);

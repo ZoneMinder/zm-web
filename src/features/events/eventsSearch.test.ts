@@ -132,6 +132,13 @@ describe('toApiTimestamp', () => {
   });
 });
 
+describe('parseEventNavSearch — at', () => {
+  it('keeps a moment in epoch seconds and drops junk', () => {
+    expect(parseEventNavSearch({ at: '1787302842' })).toEqual({ at: 1787302842 });
+    expect(parseEventNavSearch({ at: 'noon' })).toEqual({});
+  });
+});
+
 describe('parseEventNavSearch — fid', () => {
   it('keeps a positive frame number and drops anything else', () => {
     expect(parseEventNavSearch({ fid: '42' })).toEqual({ fid: 42 });
