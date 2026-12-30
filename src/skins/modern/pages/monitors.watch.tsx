@@ -119,6 +119,7 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
   const id = monitorId;
   const { can } = usePerms();
   const [stageRef, box] = useMeasuredBox<HTMLDivElement>();
+  const [regionRef, region] = useMeasuredBox<HTMLDivElement>();
   // Legacy's watch page filters the monitors it walks with the console's
   // filter bar (watch.php:257-272). Here the bar sits behind a disclosure
   // and the page applies the shared selections whether it is open or not,
@@ -218,6 +219,14 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
   const stageStyle: CSSProperties = stageSized
     ? { ...stage.style, maxHeight: '100%' }
     : stageFitStyle(box, effW, effH);
+
+  // Stacked, the row no longer gives the stage a height, so it takes the
+  // picture's own shape and stops at the height on screen. Beside the rail
+  // both sides are already set and this changes nothing.
+  const stageRegionStyle: CSSProperties = {
+    aspectRatio: aspect,
+    maxHeight: isFullscreen ? '100dvh' : region.height || undefined,
+  };
 
   // The live alarm state, when zmc reports it: the word, and its tone.
   const alarmLabel = (s: AlarmState): string => {
@@ -1104,15 +1113,18 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
         {/* The stage and rail fill the region exactly; the events table
             follows below them, so the picture never ends below the fold and
             the table is one scroll away, where legacy puts it. */}
-        <div className="flex-1 min-h-0 overflow-y-auto" data-testid="watch-scroll">
+        <div ref={regionRef} className="flex-1 min-h-0 overflow-y-auto" data-testid="watch-scroll">
         {/* Fullscreen takes this whole region, rail included, as legacy's
             Fullscreen takes `#content` with the PTZ panel. */}
-        <div ref={contentRef} className="h-full flex bg-bg">
-          {/* The picture takes the frame; the rail scrolls beside it. */}
+        <div ref={contentRef} className="flex flex-col md:landscape:flex-row md:landscape:h-full overflow-y-auto bg-bg">
+          {/* The picture takes the frame; the rail scrolls beside it. A phone
+              or an upright screen has no room for both, so the rail follows
+              below and scrolls with the page. */}
           <section
             ref={stageRef}
             aria-label={t('Live view')}
-            className="flex-1 min-w-0 min-h-0 p-2 flex items-center justify-center"
+            className="shrink-0 md:landscape:flex-1 min-w-0 min-h-0 md:landscape:p-2 flex items-center justify-center"
+            style={stageRegionStyle}
             dir="ltr"
           >
             <div ref={stageBoxRef} className="group relative max-w-full max-h-full" style={stageStyle} data-testid="watch-stage">
@@ -1122,7 +1134,7 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
 
           <aside
             aria-label={t('Monitor detail')}
-            className="w-[22rem] xl:w-[26rem] shrink-0 min-h-0 overflow-auto border-s border-border-subtle p-3 space-y-3"
+            className="md:landscape:w-[22rem] xl:landscape:w-[26rem] shrink-0 min-h-0 overflow-auto md:landscape:border-s border-border-subtle p-3 space-y-3"
           >
             {ptzPanel}
             {detailsPanel}
