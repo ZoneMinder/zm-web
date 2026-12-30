@@ -18,6 +18,7 @@
  */
 import type { components } from './api.generated';
 import type { EventReview, FaceSighting, PlatePass, VehicleSpeed } from '@/api/results';
+import type { RedactionFrame, RedactionPreview, RedactionRequest, RedactionResult, RedactionTrack } from '@/api/redactions';
 import type { ActivityChange, ActivityEntry } from '@/api/activity';
 import type { SearchCitation, SearchFound, SearchIndexProgress } from '@/api/search';
 import type { Monitor, ZmEvent, User } from './index';
@@ -60,3 +61,8 @@ export type PlateDrift = AssertNoDrift<Mismatched<PlatePass, Schemas['PlatePassR
 export type SpeedDrift = AssertNoDrift<Mismatched<VehicleSpeed, Schemas['VehicleSpeedResponse']>>;
 export type FaceDrift = AssertNoDrift<Mismatched<FaceSighting, Schemas['FaceSightingResponse']>>;
 export type ReviewDrift = AssertNoDrift<Mismatched<EventReview, Schemas['ReviewResponse']>>;
+export type RedactionRequestDrift = AssertNoDrift<Mismatched<RedactionRequest, Schemas['RedactionRequest']>>;
+export type RedactionResultDrift = AssertNoDrift<Mismatched<RedactionResult, Schemas['RedactionResult']>>;
+export type RedactionPreviewDrift = AssertNoDrift<Mismatched<RedactionPreview, Schemas['RedactionPreviewResponse']>>;
+export type RedactionFrameDrift = AssertNoDrift<Mismatched<RedactionFrame, Schemas['RedactionFrame']>>;
+export type RedactionTrackDrift = AssertNoDrift<Mismatched<RedactionTrack, Schemas['RedactionTrack']>>;
