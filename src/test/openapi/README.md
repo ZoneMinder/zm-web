@@ -34,6 +34,11 @@ On 2026-12-30 `/plates`, `/speeds`, `/faces`, `/reviews` and
 The same day `/audit` and `/audit/export` came from zm-api's `feat/audit-log`
 branch (4720dcb), also before its release (229 paths).
 
+Later that day it became the whole document of zm-api's `goals-joined` branch
+(b1227db, 3.0.0-alpha.4, 240 paths). That has the routes above, the redacted
+copies (`/events/{id}/redactions`), and monitors that take their size from the
+camera. Released versions lack them.
+
 From 3.0.0-alpha.3 on, the `openapi.json` attached to a zm-api release is
 complete too. Before that it left out the three `/discovery` routes.
 

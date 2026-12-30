@@ -260,6 +260,107 @@ export interface components {
              */
             threshold: number;
         };
+        /** @description One field a change touched. */
+        AuditChange: {
+            /**
+             * @description The field, as the API spells it.
+             * @example name
+             */
+            field: string;
+            /**
+             * @description Part or all of the values was left out, because the field can hold a
+             *     password, a token or a key.
+             */
+            masked: boolean;
+            /** @description The value after. Null when there is none, or it is not shown. */
+            new: unknown;
+            /** @description The value before. Null when there was none, or it is not shown. */
+            old: unknown;
+        };
+        /** @description One thing somebody did. */
+        AuditEntryResponse: {
+            /**
+             * @description What was done, as `kind.verb`.
+             * @example monitor.update
+             */
+            action: string;
+            /**
+             * @description `user`, `service` (a part of ZoneMinder, not a person) or `unknown` (a
+             *     failed sign-in under a name no account has).
+             * @example user
+             */
+            actor: string;
+            /**
+             * @description The fields that changed. Empty when nothing did, and for actions that
+             *     are not a change.
+             */
+            changes: components["schemas"]["AuditChange"][];
+            /**
+             * @description The client's address. Behind a proxy, what the proxy reported if
+             *     `server.middleware.trusted_proxies` lists it, else the proxy's own.
+             * @example 192.168.1.50
+             */
+            client_ip?: string | null;
+            /**
+             * @description What the user showed: `password` (signing in), `session` (a signed-in
+             *     client), `link` (a link someone shared, which acts for the user who
+             *     made it) or `media_token` (a player's token).
+             * @example session
+             */
+            credential?: string | null;
+            /** @description More about the action, by name. Which names depends on the action. */
+            details: Record<string, never>;
+            /**
+             * Format: int64
+             * @example 812
+             */
+            id: number;
+            /**
+             * @description The object's id. Two ids joined by `/` for an object named by a pair.
+             * @example 4
+             */
+            object_id?: string | null;
+            /**
+             * @description What kind of object it was done to.
+             * @example monitor
+             */
+            object_kind: string;
+            /**
+             * @description The object's name at the time.
+             * @example Front door
+             */
+            object_name?: string | null;
+            /**
+             * @description `success`, `partial` (some of the servers did it), `denied` (the user
+             *     may not), `failed`, or `unknown` (the client left before the answer).
+             * @example success
+             */
+            result: string;
+            /**
+             * Format: int32
+             * @description The server that did it, in a multi-server install.
+             */
+            server_id?: number | null;
+            /**
+             * Format: int32
+             * @description The HTTP status of the answer.
+             * @example 200
+             */
+            status?: number | null;
+            /** @description When, in UTC. */
+            time: components["schemas"]["DateTimeWrapper"];
+            /**
+             * Format: int32
+             * @description The user's id. It may since have been deleted.
+             * @example 3
+             */
+            user_id?: number | null;
+            /**
+             * @description The user's name at the time, or the service's name.
+             * @example sam
+             */
+            user_name?: string | null;
+        };
         /** @description Capability flags for an axis (zoom, focus, iris, gain, white balance) */
         AxisCapabilities: {
             /** @description Can perform this operation at all */
@@ -334,7 +435,7 @@ export interface components {
             state: components["schemas"]["BackfillState"];
             /**
              * Format: int64
-             * @description Finished events that have text.
+             * @description Finished events that have text or something detected in them.
              */
             total: number;
             /**
@@ -664,6 +765,13 @@ export interface components {
             turbo_tilt_speed?: number | null;
             type?: components["schemas"]["MonitorType"] | null;
         };
+        /**
+         * @description What a redacted copy covers.
+         * @enum {string}
+         */
+        Cover: "people" | "faces" | "plates" | "vehicles";
+        /** @enum {string} */
+        CoverStyle: "solid" | "pixelate";
         CreateAiDatasetRequest: {
             description?: string | null;
             name: string;
@@ -1341,7 +1449,11 @@ export interface components {
              * @description Serve the monitor through go2rtc.
              */
             go2rtc_enabled?: number | null;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description The picture's height in pixels. On an `Ffmpeg` monitor, 0 takes the size
+             *     from the camera (ZoneMinder 1.39.63); `last_height` then holds it.
+             */
             height?: number | null;
             host?: string | null;
             /** Format: int32 */
@@ -1517,7 +1629,11 @@ export interface components {
             warmup_count?: number | null;
             web_colour?: string | null;
             what_display?: components["schemas"]["WhatDisplay"] | null;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description The picture's width in pixels. On an `Ffmpeg` monitor, 0 takes the size
+             *     from the camera (ZoneMinder 1.39.63); `last_width` then holds it.
+             */
             width?: number | null;
             /** Format: int32 */
             zone_count?: number | null;
@@ -2859,6 +2975,12 @@ export interface components {
         };
         /** @description Result of inspecting a single device: identity plus its media profiles. */
         InspectResult: {
+            /**
+             * @description Whether the device has a metadata stream configured with what its own
+             *     analytics detected (ONVIF Profile M). `null` when the device doesn't
+             *     say, which takes the Media2 service.
+             */
+            analytics_metadata?: boolean | null;
             /** @description The device-service XAddr that was inspected. */
             device_service: string;
             /** @description Events service XAddr, if advertised. */
@@ -2869,7 +2991,10 @@ export interface components {
             hardware_id?: string | null;
             /** @description Device manufacturer, if reported. */
             manufacturer?: string | null;
-            /** @description Resolved Media service XAddr, if the device advertises one. */
+            /**
+             * @description Resolved Media service XAddr, if the device advertises one. The older
+             *     service's if there are both, else Media2's.
+             */
             media_service?: string | null;
             /** @description Device model, if reported. */
             model?: string | null;
@@ -3222,6 +3347,19 @@ export interface components {
             /** @description The caller's user record (permissions, profile). */
             user: components["schemas"]["UserResponse"];
         };
+        /**
+         * @description How far a running job is. Only redactions report it, and only on the server
+         *     that runs them.
+         */
+        MediaJobProgress: {
+            /**
+             * Format: double
+             * @description Of the whole job, from 0 to 1.
+             */
+            done: number;
+            /** @description `prepare`, `scan`, `preview`, `mask`, `write` or `verify`. */
+            stage: string;
+        };
         MediaJobResponse: {
             created_at: components["schemas"]["DateTimeWrapper"];
             /** Format: int32 */
@@ -3229,17 +3367,26 @@ export interface components {
             error?: string | null;
             /** Format: int64 */
             event_id: number;
+            expires_at?: components["schemas"]["DateTimeWrapper"] | null;
             finished_at?: components["schemas"]["DateTimeWrapper"] | null;
             /** Format: int32 */
             id: number;
-            /** @description `video` for now. */
+            /** @description `video`, `redact_preview` or `redact`. */
             kind: string;
             /** Format: int32 */
             monitor_id: number;
-            /** @description For a video, the file name in the event's directory. */
+            /**
+             * @description For a video, the file name in the event's directory. For a redaction,
+             *     the name of its result.
+             */
             output?: string | null;
-            /** @description The parameters the job was queued with. */
+            /**
+             * @description The parameters the job was queued with. For a redaction,
+             *     `requested_by` is the name of the user who asked.
+             */
             params: Record<string, never>;
+            progress?: components["schemas"]["MediaJobProgress"] | null;
+            result?: components["schemas"]["RedactionResult"] | null;
             started_at?: components["schemas"]["DateTimeWrapper"] | null;
             /** @description `queued`, `running`, `done`, `failed` or `cancelled`. */
             status: string;
@@ -3410,6 +3557,12 @@ export interface components {
              * @description Document/schema version.
              */
             version: number;
+            /**
+             * @description What the zm-next installed here won't take in the stored graph, for
+             *     instance after an update. The graph is kept as it is. Empty when it fits,
+             *     and on a server that can't run zm-next.
+             */
+            warnings?: components["schemas"]["PathError"][];
         };
         MonitorPresetResponse: {
             /** Format: int32 */
@@ -3544,7 +3697,10 @@ export interface components {
             go2rtc_disable_back_channel: number;
             /** Format: int32 */
             go2rtc_enabled: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description As typed. 0 on an `Ffmpeg` monitor takes the size from the camera.
+             */
             height: number;
             host?: string | null;
             /** Format: int32 */
@@ -3568,6 +3724,17 @@ export interface components {
             label_x: number;
             /** Format: int32 */
             label_y: number;
+            /**
+             * Format: int32
+             * @description The last height zmc took from the camera. Read only.
+             */
+            last_height: number;
+            /**
+             * Format: int32
+             * @description The last width zmc took from the camera, for a monitor with no typed
+             *     size. 0 until the camera has been seen. Read only.
+             */
+            last_width: number;
             /** Format: double */
             latitude?: number | null;
             linked_monitors?: string | null;
@@ -3707,7 +3874,10 @@ export interface components {
             web_colour: string;
             /** @description What the live view renders: video, audio visualization, or both. */
             what_display: string;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description As typed. 0 on an `Ffmpeg` monitor takes the size from the camera.
+             */
             width: number;
             /**
              * @description Whether `POST /monitors/{id}/zmnext` can switch this monitor to
@@ -3854,6 +4024,30 @@ export interface components {
             /** Format: int64 */
             per_page: number;
             /** Format: int64 */
+            total: number;
+        };
+        /** @description A page of audit entries. */
+        PaginatedAuditResponse: {
+            /**
+             * Format: int64
+             * @description Current page number (1-indexed)
+             */
+            current_page: number;
+            items: components["schemas"]["AuditEntryResponse"][];
+            /**
+             * Format: int64
+             * @description Last page number
+             */
+            last_page: number;
+            /**
+             * Format: int64
+             * @description Number of items per page
+             */
+            per_page: number;
+            /**
+             * Format: int64
+             * @description Total number of matching entries
+             */
             total: number;
         };
         /** @description Paginated response for configs */
@@ -4764,6 +4958,146 @@ export interface components {
         Recording: "None" | "OnMotion" | "Always";
         /** @enum {string} */
         RecordingSource: "Primary" | "Secondary" | "Both";
+        /** @description Someone or something in a preview picture. */
+        RedactionBox: {
+            /** @description Left, top, width and height, in percent of the picture. */
+            box: number[];
+            /** Format: int32 */
+            number: number;
+        };
+        /** @description A picture of a preview, with the numbers drawn on it. */
+        RedactionFrame: {
+            /** Format: int32 */
+            height: number;
+            /**
+             * @description The picture's name, for
+             *     `GET /api/v3/events/{id}/redactions/{job_id}/frames/{name}`.
+             */
+            name: string;
+            /**
+             * Format: double
+             * @description Seconds from the start of the recording.
+             */
+            seconds: number;
+            tracks: components["schemas"]["RedactionBox"][];
+            /** Format: int32 */
+            width: number;
+        };
+        /** @description A person or vehicle left visible in a copy. */
+        RedactionKept: {
+            /** Format: int32 */
+            number: number;
+            /**
+             * Format: double
+             * @description How much of them shows where the detector saw them, 0 to 1. It is low when
+             *     others who must be hidden are in the way.
+             */
+            shown: number;
+        };
+        /** @description A detection model a copy was made with. */
+        RedactionModel: {
+            /** @description The file's name. */
+            file: string;
+            sha256: string;
+        };
+        /** @description `GET /api/v3/events/{id}/redactions/{job_id}/preview` */
+        RedactionPreviewResponse: {
+            frames: components["schemas"]["RedactionFrame"][];
+            /** Format: double */
+            seconds: number;
+            tracks: components["schemas"]["RedactionTrack"][];
+        };
+        /** @description `POST /api/v3/events/{id}/redactions` */
+        RedactionRequest: {
+            /**
+             * @description What to cover, at least one. The monitor's privacy zones are always
+             *     covered.
+             */
+            cover: components["schemas"]["Cover"][];
+            /**
+             * @description The numbers of the people and vehicles to leave visible, from the
+             *     preview in `preview_job_id`.
+             */
+            keep?: number[];
+            /**
+             * @description With `people` or `faces`, also cover the windows of moving vehicles and
+             *     the space above a cycle, where a person is seldom detected.
+             */
+            occupants?: boolean;
+            /**
+             * Format: int32
+             * @description A finished preview of this event. Needed with `keep`. Without `keep` it
+             *     saves looking at the recording again.
+             */
+            preview_job_id?: number | null;
+            /** @description Keep the sound. */
+            sound?: boolean;
+            style?: components["schemas"]["CoverStyle"];
+        };
+        /**
+         * @description What was done to make a redacted copy. The job keeps it after the copy
+         *     itself is gone.
+         */
+        RedactionResult: {
+            /** Format: int64 */
+            bytes: number;
+            /** Format: int64 */
+            frames: number;
+            /**
+             * Format: int64
+             * @description Frames with something covered. Privacy zones are not counted.
+             */
+            frames_covered_in_part: number;
+            /**
+             * Format: int64
+             * @description Frames covered whole, because no detector could look at them.
+             */
+            frames_covered_whole: number;
+            /** @description The people and vehicles left visible. */
+            kept?: components["schemas"]["RedactionKept"][];
+            /** @description By what they look for: `objects`, `faces`, `plates`. */
+            models: {
+                [key: string]: components["schemas"]["RedactionModel"];
+            };
+            /** @description What to tell whoever made the copy, before they hand it on. */
+            notice?: string;
+            /**
+             * @description Whether the windows of moving vehicles and the space above cycles were
+             *     covered too.
+             */
+            occupants_covered: boolean;
+            /** @description `plate` or `vehicle` when plates were asked for. */
+            plates_covered_by?: string | null;
+            /**
+             * Format: int32
+             * @description The monitor's privacy zones, all covered.
+             */
+            privacy_zones?: number;
+            /** Format: double */
+            seconds: number;
+            /** @description Whether the copy has sound. */
+            sound: boolean;
+        };
+        /**
+         * @description A person or vehicle, from one unbroken sighting. The same person can have
+         *     more than one number: where they were out of sight or passed someone else, a
+         *     new one starts.
+         */
+        RedactionTrack: {
+            /** @description The names of the pictures that show it. */
+            frames: string[];
+            /** Format: double */
+            from_seconds: number;
+            /** @description `person`, `vehicle` or `cycle`. */
+            kind: string;
+            /**
+             * Format: int32
+             * @description What `keep` takes.
+             */
+            number: number;
+            /** Format: double */
+            to_seconds: number;
+        };
         RefreshTokenRequest: {
             token: string;
         };
@@ -4943,7 +5277,10 @@ export interface components {
              *     ]
              */
             ignored: string[];
-            /** @description Whether older events that it would cover are still being indexed. */
+            /**
+             * @description Whether some events that it would cover are not in the index: they are not
+             *     indexed yet, or were left out.
+             */
             indexing: boolean;
         };
         /** @description One retrieved event in a search response — the verifiable ground truth. */
@@ -6114,7 +6451,11 @@ export interface components {
              * @description Serve the monitor through go2rtc.
              */
             go2rtc_enabled?: number | null;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description The picture's height in pixels. On an `Ffmpeg` monitor, 0 takes the size
+             *     from the camera (ZoneMinder 1.39.63); `last_height` then holds it.
+             */
             height?: number | null;
             host?: string | null;
             /** Format: int32 */
@@ -6289,7 +6630,11 @@ export interface components {
             warmup_count?: number | null;
             web_colour?: string | null;
             what_display?: components["schemas"]["WhatDisplay"] | null;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description The picture's width in pixels. On an `Ffmpeg` monitor, 0 takes the size
+             *     from the camera (ZoneMinder 1.39.63); `last_width` then holds it.
+             */
             width?: number | null;
             /** Format: int32 */
             zone_count?: number | null;
@@ -6858,8 +7203,9 @@ export interface components {
         ZmNextPlugin: {
             kind: string;
             /**
-             * @description The JSON Schema of the plugin's settings, as zm-next wrote it. zm-api adds
-             *     `x-server: true` to a setting it won't take from a client.
+             * @description The JSON Schema of the plugin's settings, as zm-next wrote it, with two
+             *     changes. `x-server: true` marks a setting zm-api won't take from a client,
+             *     and `decode_detect`'s `hw` lists only what this server can use.
              */
             schema: Record<string, never>;
             version?: string | null;
@@ -7004,131 +7350,6 @@ export interface components {
             overload_frames: number;
             type: string;
             units: string;
-        };
-        /** @description One field a change touched. */
-        AuditChange: {
-            /**
-             * @description The field, as the API spells it.
-             * @example name
-             */
-            field: string;
-            /**
-             * @description Part or all of the values was left out, because the field can hold a
-             *     password, a token or a key.
-             */
-            masked: boolean;
-            /** @description The value after. Null when there is none, or it is not shown. */
-            new: unknown;
-            /** @description The value before. Null when there was none, or it is not shown. */
-            old: unknown;
-        };
-        /** @description One thing somebody did. */
-        AuditEntryResponse: {
-            /**
-             * @description What was done, as `kind.verb`.
-             * @example monitor.update
-             */
-            action: string;
-            /**
-             * @description `user`, `service` (a part of ZoneMinder, not a person) or `unknown` (a
-             *     failed sign-in under a name no account has).
-             * @example user
-             */
-            actor: string;
-            /**
-             * @description The fields that changed. Empty when nothing did, and for actions that
-             *     are not a change.
-             */
-            changes: components["schemas"]["AuditChange"][];
-            /**
-             * @description The client's address. Behind a proxy, what the proxy reported if
-             *     `server.middleware.trusted_proxies` lists it, else the proxy's own.
-             * @example 192.168.1.50
-             */
-            client_ip?: string | null;
-            /**
-             * @description What the user showed: `password` (signing in), `session` (a signed-in
-             *     client), `link` (a link someone shared, which acts for the user who
-             *     made it) or `media_token` (a player's token).
-             * @example session
-             */
-            credential?: string | null;
-            /** @description More about the action, by name. Which names depends on the action. */
-            details: Record<string, never>;
-            /**
-             * Format: int64
-             * @example 812
-             */
-            id: number;
-            /**
-             * @description The object's id. Two ids joined by `/` for an object named by a pair.
-             * @example 4
-             */
-            object_id?: string | null;
-            /**
-             * @description What kind of object it was done to.
-             * @example monitor
-             */
-            object_kind: string;
-            /**
-             * @description The object's name at the time.
-             * @example Front door
-             */
-            object_name?: string | null;
-            /**
-             * @description `success`, `partial` (some of the servers did it), `denied` (the user
-             *     may not), `failed`, or `unknown` (the client left before the answer).
-             * @example success
-             */
-            result: string;
-            /**
-             * Format: int32
-             * @description The server that did it, in a multi-server install.
-             */
-            server_id?: number | null;
-            /**
-             * Format: int32
-             * @description The HTTP status of the answer.
-             * @example 200
-             */
-            status?: number | null;
-            /** @description When, in UTC. */
-            time: components["schemas"]["DateTimeWrapper"];
-            /**
-             * Format: int32
-             * @description The user's id. It may since have been deleted.
-             * @example 3
-             */
-            user_id?: number | null;
-            /**
-             * @description The user's name at the time, or the service's name.
-             * @example sam
-             */
-            user_name?: string | null;
-        };
-        /** @description A page of audit entries. */
-        PaginatedAuditResponse: {
-            /**
-             * Format: int64
-             * @description Current page number (1-indexed)
-             */
-            current_page: number;
-            items: components["schemas"]["AuditEntryResponse"][];
-            /**
-             * Format: int64
-             * @description Last page number
-             */
-            last_page: number;
-            /**
-             * Format: int64
-             * @description Number of items per page
-             */
-            per_page: number;
-            /**
-             * Format: int64
-             * @description Total number of matching entries
-             */
-            total: number;
         };
     };
     responses: never;
