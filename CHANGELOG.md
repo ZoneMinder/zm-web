@@ -39,6 +39,10 @@ silently doing nothing.
   The page shows the progress, plays, downloads and deletes copies, and says
   when each one expires. It needs a zm-api with redaction and zm-next on the
   server, and the link stays hidden without the first.
+- The Detection page names the model a camera uses when nobody chose one, shows
+  each model's license, and warns that AGPL-3.0 has conditions to check. The
+  default confidence follows the chosen model. A confidence you set yourself
+  stays.
 
 ## [1.0.0-alpha.1] - 2026-12-28
 

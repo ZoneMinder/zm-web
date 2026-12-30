@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import type { DetectionModel } from '@/api/zmnext';
+import { ModelLicense } from '../ModelLicense';
 import {
   classNames, errorAt, isGroup, isRecord, modelName, offeredSettings, parseList, settingLabel, withSetting,
   type SettingErrors, type SettingSchema, type Settings,
@@ -10,8 +11,10 @@ import type { FormLook } from './formLook';
 
 interface FormContext {
   look: FormLook;
-  /** Empty when zm-api lists none: the settings that choose from them become text boxes. */
+  /** Empty when zm-api lists none: the settings that choose from them become text boxes, unless `modelsKnown`. */
   models: DetectionModel[];
+  /** An empty list means that none is installed. */
+  modelsKnown?: boolean;
   errors: SettingErrors;
   disabled: boolean;
   /** Every setting in one list, with no Advanced part. */
@@ -122,7 +125,7 @@ interface RowProps {
 function SettingRow({ name, schema: s, value, inherited, onChange, ctx, root, error }: RowProps) {
   const { t } = useTranslation();
   const id = useId();
-  const { look, models, disabled } = ctx;
+  const { look, models, modelsKnown, disabled } = ctx;
   const isSet = value !== undefined;
   const label = t(settingLabel(name, s));
 
@@ -152,16 +155,26 @@ function SettingRow({ name, schema: s, value, inherited, onChange, ctx, root, er
 
   let control: ReactNode;
   let wide = false;
+  /** Said below the control, whatever its value. */
+  let note: ReactNode;
   if (classes) {
     wide = true;
     control = <ClassPicker id={id} names={classes} value={value ?? inherited} onChange={onChange} disabled={disabled} className={look.control(!!error)} />;
-  } else if (s['x-choices'] === 'models' && models.length > 0) {
+  } else if (s['x-choices'] === 'models' && (modelsKnown || models.length > 0)) {
     const chosen = modelName(value);
+    const find = (name: string | null) => models.find((m) => m.name === name);
+    const withLicense = (text: string, m: DetectionModel | undefined) =>
+      (m?.license === undefined ? text : `${text}, ${m.license ?? t('license not known')}`);
+    const inUse = find(chosen ?? modelName(inherited));
+    if (inUse?.license !== undefined) {
+      shared['aria-describedby'] = [shared['aria-describedby'], `${id}-license`].filter(Boolean).join(' ');
+      note = <ModelLicense id={`${id}-license`} model={inUse} className="mt-1" />;
+    }
     control = (
       <select {...shared} value={chosen ?? ''} onChange={(e) => onChange(e.target.value || undefined)}>
-        <option value="">{defaultOption}</option>
-        {chosen && !models.some((m) => m.name === chosen) && <option value={chosen}>{chosen}</option>}
-        {models.map((m) => <option key={m.name} value={m.name}>{m.name}</option>)}
+        <option value="">{withLicense(defaultOption, find(modelName(inherited)))}</option>
+        {chosen && !find(chosen) && <option value={chosen}>{chosen}</option>}
+        {models.map((m) => <option key={m.name} value={m.name}>{withLicense(m.name, m)}</option>)}
       </select>
     );
   } else if (streams) {
@@ -229,6 +242,7 @@ function SettingRow({ name, schema: s, value, inherited, onChange, ctx, root, er
         {control}
         {error && <p role="alert" className={look.error} id={`${id}-hint`}>{error}</p>}
         {!error && s.description && <p className={look.hint} id={`${id}-hint`}>{t(s.description)}</p>}
+        {note}
         {isSet && (
           <p className={look.hint}>
             {defaultText && <>{t('Default: {{value}}', { value: defaultText })} · </>}

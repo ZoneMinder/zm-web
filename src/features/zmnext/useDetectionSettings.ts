@@ -16,19 +16,25 @@ const DETECTION_SETTINGS = [
   'model_path', 'input_size', 'stream_filter', 'hw', 'motion',
 ];
 
+/** The settings a model puts in place of the server's own. */
+const broughtBy = (model: DetectionModel | undefined): Settings =>
+  ({ ...model?.settings, ...(model?.input_size != null && { input_size: model.input_size }) });
+
 /**
  * What `value` falls back on. zm-api worked `defaults` out for the `saved`
- * model, and a model built for one picture size brings that size along.
+ * model, and a model brings settings of its own along.
  */
 export function defaultsFor(value: Settings, saved: Settings, defaults: Settings, models: DetectionModel[]): Settings {
   const modelOf = (s: Settings) => s.model_path ?? defaults.model_path;
-  const sizeOf = (name: unknown) => models.find((m) => m.name === name)?.input_size;
+  const find = (name: unknown) => models.find((m) => m.name === name);
   if (modelOf(value) === modelOf(saved)) return defaults;
-  const side = sizeOf(modelOf(value));
-  if (side != null) return { ...defaults, input_size: side };
-  // The server's own size, unless the saved model's stands in its place: then it isn't known, so show none.
-  const hidden = modelOf(saved) !== defaults.model_path && sizeOf(modelOf(saved)) != null;
-  return hidden ? { ...defaults, input_size: '' } : defaults;
+  const last = find(modelOf(saved));
+  const out = { ...defaults };
+  // Where the saved model's setting stands in place of the server's, that isn't known, so show none.
+  if (last?.settings || modelOf(saved) !== defaults.model_path) {
+    for (const [key, brought] of Object.entries(broughtBy(last))) if (out[key] === brought) out[key] = '';
+  }
+  return { ...out, ...broughtBy(find(modelOf(value))) };
 }
 
 const NOTHING: Settings = {};
@@ -39,7 +45,7 @@ export function useDetectionSettings(monitorId: number | null) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const enabled = monitorId != null;
-  const { plugins, models, loading } = usePlugins(enabled);
+  const { plugins, models, defaultModel, loading } = usePlugins(enabled);
   const schema = useMemo(() => {
     const s = plugins.find((p) => p.kind === DETECTOR)?.schema;
     return isRecord(s) && isRecord(s.properties) ? (s as SettingSchema) : null;
@@ -70,6 +76,7 @@ export function useDetectionSettings(monitorId: number | null) {
     form: schema && q.data?.in_use ? {
       schema,
       models,
+      modelsKnown: defaultModel != null,
       value,
       only: offered,
       inherited: defaultsFor(value, saved, q.data.defaults ?? q.data.effective ?? NOTHING, models),
@@ -83,11 +90,13 @@ export function useDetectionSettings(monitorId: number | null) {
     stored: q.data?.in_use === false,
     changeCount,
     change: (edited: Settings) => {
-      let next = edited;
-      if (edited.model_path !== value.model_path && models.find((m) => m.name === edited.model_path)?.input_size != null) {
+      const next = { ...edited };
+      if (edited.model_path !== value.model_path) {
+        const model = models.find((m) => m.name === edited.model_path);
         // The size set for the last model would be refused with this one.
-        next = { ...edited };
-        delete next.input_size;
+        if (model?.input_size != null) delete next.input_size;
+        // Not offered here, and wrong for a model of another kind.
+        if (model?.settings) delete next.model_format;
       }
       setDraft(next);
       // Once something has been refused, fixing it clears its message.

@@ -44,9 +44,15 @@ let described: boolean;
 let calls: unknown[];
 let zones: ReturnType<typeof makeZone>[];
 let status: { supervised: boolean; worker: object | null; live: object | null } | null;
+/** What `/zmnext/models` answers. The first is from a zm-api that says no licences and no default. */
+let models: { models: object[]; default?: string };
 let events: ReturnType<typeof makeEvent>[];
 
-const answer = () => ({ ...stored, defaults: DEFAULTS, effective: { ...DEFAULTS, ...stored.settings } });
+/** The detector in the pipeline. */
+let ownGraph: object;
+let defaults: Record<string, unknown>;
+
+const answer = () => ({ ...stored, defaults, effective: { ...defaults, ...stored.settings } });
 const list = (items: unknown[]) => HttpResponse.json({ items, total: items.length, per_page: 100, current_page: 1, last_page: 1 });
 
 beforeEach(() => {
@@ -60,20 +66,23 @@ beforeEach(() => {
   zones = [];
   status = { supervised: true, worker: RUNNING, live: { state: 'running', streams: { 0: { state: 'streaming' } }, degraded: {} } };
   events = [];
+  models = { models: [
+    { name: 'yolo26n.onnx', class_names: ['person', 'bicycle', 'car'] }, { name: 'plates.onnx', class_names: ['plate'], input_size: 320 },
+  ] };
+  ownGraph = { model_path: '/m/yolo26n.onnx', hw: 'auto', input_size: 640, conf_threshold: 0.35 };
+  defaults = DEFAULTS;
   const gone = () => HttpResponse.json({ error: 'no' }, { status: 404 });
   server.use(
     http.get('/api/v3/zmnext/plugins', () => {
       calls.push('plugins');
       return described ? HttpResponse.json({ plugins: [{ kind: 'decode_detect', schema: SCHEMA }] }) : gone();
     }),
-    http.get('/api/v3/zmnext/models', () => HttpResponse.json({ models: [
-      { name: 'yolo26n.onnx', class_names: ['person', 'bicycle', 'car'] }, { name: 'plates.onnx', class_names: ['plate'], input_size: 320 },
-    ] })),
+    http.get('/api/v3/zmnext/models', () => HttpResponse.json(models)),
     http.get('/api/v3/monitors/:id/pipeline', () => {
       calls.push('pipeline');
       return HttpResponse.json({
         monitor_id: 1, version: 1, stored: !stored.in_use,
-        graph: { plugins: [{ id: 'detect', kind: 'decode_detect', cfg: { model_path: '/m/yolo26n.onnx', hw: 'auto', input_size: 640, conf_threshold: 0.35 } }] },
+        graph: { plugins: [{ id: 'detect', kind: 'decode_detect', cfg: ownGraph }] },
       });
     }),
     http.get('/api/v3/monitors/:id/zmnext', () => {
@@ -450,5 +459,114 @@ describe('whether it works', () => {
     open({ analysing: 'None' });
     await working();
     expect(live.asked).not.toContain(true);
+  });
+});
+
+/** A zm-api that says what each model is. */
+function withLicenses() {
+  defaults = { ...DEFAULTS, model_path: 'yolox_s.onnx', conf_threshold: 0.25 };
+  const names = ['person', 'bicycle', 'car'];
+  models = {
+    default: 'yolox_s.onnx',
+    models: [
+      { name: 'yolox_s.onnx', class_names: names, input_size: 640, license: 'Apache-2.0', settings: { input_size: 640, conf_threshold: 0.25, model_format: 'yolox' } },
+      { name: 'd_fine_s.onnx', class_names: names, input_size: 640, license: 'Apache-2.0', settings: { input_size: 640, conf_threshold: 0.5, model_format: 'd_fine' } },
+      { name: 'yolo26n.onnx', class_names: names, license: 'AGPL-3.0', settings: { model_format: 'nms_free' } },
+      { name: 'mine.onnx', class_names: names, license: null, settings: {} },
+    ],
+  };
+}
+const AGPL = /AGPL-3.0 sets conditions/;
+
+describe.each(SKINS)('which model it uses, %s', (skin) => {
+  it('takes no typed model name where none is installed', async () => {
+    withLicenses();
+    models.models = [];
+    open({}, { skin });
+    const model = await (await looksFor()).findByRole('combobox', { name: 'Model' });
+    expect(within(model).getAllByRole('option').map((o) => o.textContent)).toEqual(['Default (yolox_s.onnx)']);
+  });
+
+  it('names the default model with its license, without More settings', async () => {
+    withLicenses();
+    open({}, { skin });
+    const form = await looksFor();
+    const model = await form.findByLabelText('Model');
+    expect(model).toBeVisible();
+    expect(model).toHaveDisplayValue('Default (yolox_s.onnx), Apache-2.0');
+    expect(model).toHaveAccessibleDescription(/License: Apache-2.0/);
+    expect(within(model).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Default (yolox_s.onnx), Apache-2.0', 'yolox_s.onnx, Apache-2.0', 'd_fine_s.onnx, Apache-2.0', 'yolo26n.onnx, AGPL-3.0', 'mine.onnx, license not known',
+    ]);
+    expect(form.queryByText(AGPL)).not.toBeInTheDocument();
+  });
+});
+
+describe('a model', () => {
+  it('says plainly what AGPL-3.0 asks as soon as it is chosen', async () => {
+    withLicenses();
+    open();
+    const form = await looksFor();
+    await userEvent.selectOptions(await form.findByLabelText('Model'), 'yolo26n.onnx');
+    expect(form.getByText(AGPL)).toBeVisible();
+    // In a region that was there before, so a screen reader reads it out.
+    expect(form.getByRole('status')).toHaveTextContent(AGPL);
+    await userEvent.selectOptions(form.getByLabelText('Model'), 'mine.onnx');
+    expect(form.queryByText(AGPL)).not.toBeInTheDocument();
+    expect(form.getByRole('status')).toHaveTextContent('License not known.');
+  });
+
+  it('brings its own confidence as the default', async () => {
+    withLicenses();
+    open();
+    const form = await looksFor();
+    expect(await form.findByLabelText('Minimum confidence')).toHaveAttribute('placeholder', 'Default (0.25)');
+    await userEvent.selectOptions(form.getByLabelText('Model'), 'd_fine_s.onnx');
+    expect(form.getByLabelText('Minimum confidence')).toHaveValue(null);
+    expect(form.getByLabelText('Minimum confidence')).toHaveAttribute('placeholder', 'Default (0.5)');
+    await save();
+    await waitFor(() => expect(writes()).toEqual([{ model_path: 'd_fine_s.onnx' }]));
+  });
+
+  it('leaves a confidence somebody set alone, until they ask for the default', async () => {
+    withLicenses();
+    stored.settings = { conf_threshold: 0.6 };
+    open();
+    const form = await looksFor();
+    await userEvent.selectOptions(await form.findByLabelText('Model'), 'd_fine_s.onnx');
+    expect(form.getByLabelText('Minimum confidence')).toHaveValue(0.6);
+    expect(form.getByText(/Default: 0.5/)).toBeInTheDocument();
+    await save();
+    await waitFor(() => expect(writes()).toEqual([{ conf_threshold: 0.6, model_path: 'd_fine_s.onnx' }]));
+    await userEvent.click(form.getByRole('button', { name: 'Use default for Minimum confidence' }));
+    expect(form.getByLabelText('Minimum confidence')).toHaveValue(null);
+  });
+
+  it('does not keep how the last model was read, which this form does not show', async () => {
+    withLicenses();
+    stored.settings = { model_path: 'yolox_s.onnx', model_format: 'yolox' };
+    open();
+    await userEvent.selectOptions(await (await looksFor()).findByLabelText('Model'), 'd_fine_s.onnx');
+    await save();
+    await waitFor(() => expect(writes()).toEqual([{ model_path: 'd_fine_s.onnx' }]));
+  });
+});
+
+describe('a stored pipeline', () => {
+  it('names the default model it runs and the license', async () => {
+    withLicenses();
+    stored.in_use = false;
+    ownGraph = { hw: 'auto' };
+    open();
+    const form = await looksFor();
+    expect(await form.findByText('Default (yolox_s.onnx)')).toBeInTheDocument();
+    expect(form.getByText('License: Apache-2.0')).toBeInTheDocument();
+  });
+
+  it('warns of AGPL-3.0', async () => {
+    withLicenses();
+    stored.in_use = false;
+    open();
+    expect(await (await looksFor()).findByText(AGPL)).toBeInTheDocument();
   });
 });

@@ -83,8 +83,9 @@ function LooksFor({ page, look }: { page: DetectionPageState; look: FormLook }) 
   }
   if (!form) return <RunningDetectors monitor={monitor!} />;
 
-  const first = new Set([...form.only].filter((key) => FIRST.has(key)));
-  const more = new Set([...form.only].filter((key) => !FIRST.has(key)));
+  const isFirst = (key: string) => FIRST.has(key) || (key === 'model_path' && form.modelsKnown);
+  const first = new Set([...form.only].filter(isFirst));
+  const more = new Set([...form.only].filter((key) => !isFirst(key)));
   const refused = [...more].some((key) => errorAt(form.errors, key));
   const shared = { ...form, look, flat: true, disabled: !page.canEdit || page.busy, onChange: detection.change };
   return (

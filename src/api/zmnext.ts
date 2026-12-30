@@ -178,8 +178,18 @@ export interface DetectionModel {
   input_size?: number | null;
   /** In class id order, when the model carries them. */
   class_names?: string[] | null;
+  /** An SPDX name such as `Apache-2.0`. Null when zm-api doesn't know, absent when it is too old to say. */
+  license?: string | null;
+  /** The detector settings it brings, in place of the server's. */
+  settings?: Record<string, unknown>;
 }
 
-export async function getZmNextModels(): Promise<{ models: DetectionModel[] }> {
+export interface DetectionModels {
+  models: DetectionModel[];
+  /** What a detector gets when nobody chose one, installed or not. Absent on an older zm-api. */
+  default?: string;
+}
+
+export async function getZmNextModels(): Promise<DetectionModels> {
   return apiGet('/zmnext/models');
 }
