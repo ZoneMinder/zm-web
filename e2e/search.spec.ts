@@ -5,7 +5,7 @@ import { SEED } from './seed/seed-data';
 
 /**
  * Event search (`/events/search`). The seeded server has it off and no model
- * to run it, so the answers of its two search routes are filled in here;
+ * to run it, so the answers of its search routes are filled in here;
  * the events, monitors and everything else are the real server's.
  */
 const [FIRST, SECOND] = SEED.events.withFrames;
@@ -14,20 +14,22 @@ async function withSearch(page: Page) {
   const asked: string[] = [];
   const hit = async (id: number, offset: number, snippet: string) => {
     const { body } = await apiFetch(page, `/api/v3/events/${id}`);
-    const start = Date.parse((body as { start_date_time: string }).start_date_time) / 1000;
-    return { event_id: id, ts: start + offset, score: 1, snippet, url: `/api/v3/events/${id}` };
+    const event = body as { monitor_id: number; start_date_time: string };
+    const start = Date.parse(event.start_date_time) / 1000;
+    return { event_id: id, monitor_id: event.monitor_id, ts: start + offset, score: 1, snippet, url: `/api/v3/events/${id}` };
   };
   const person = await hit(FIRST, 4, 'A person walks up to the front door.');
   const car = await hit(SECOND, 20, 'A red car parks on the driveway.');
-  await page.route('**/api/v3/events/*/similar*', (route) => route.fulfill(
-    route.request().url().includes('/events/0/')
-      ? { status: 404, json: { error_message: 'EVENT not found' } }
-      : { json: { citations: [car], backend: 'mariadb' } },
-  ));
+  await page.route('**/api/v3/search/status', (route) => route.fulfill({ json: { enabled: true, backend: 'mariadb' } }));
+  await page.route('**/api/v3/search/index', (route) => route.fulfill({ json: {
+    state: 'running', total: 40, indexed: 10, skipped: 2, complete: false,
+  } }));
+  await page.route('**/api/v3/events/*/similar*', (route) => route.fulfill({ json: { citations: [car], backend: 'mariadb' } }));
   await page.route('**/api/v3/search?*', (route) => {
     asked.push(new URL(route.request().url()).search);
     return route.fulfill({ json: {
       answer: `One person came [event ${FIRST}].`, count: null, citations: [person, car], backend: 'mariadb',
+      approximate_count: { count: 2, ignored: ['door'], indexing: true },
     } });
   });
   return asked;
@@ -47,7 +49,11 @@ test.describe('Event search', () => {
       const results = page.getByRole('list', { name: 'Search results' });
       await expect(results.getByRole('listitem')).toHaveCount(2);
       await expect(results.getByRole('listitem').first()).toContainText(SEED.monitors.names[SEED.monitors.frontDoor]);
-      await expect(page.getByRole('region', { name: 'Answer' }).getByRole('link', { name: `Event ${FIRST}` })).toBeVisible();
+      const answer = page.getByRole('region', { name: 'Answer' });
+      await expect(answer.getByRole('link', { name: `Event ${FIRST}` })).toBeVisible();
+      await expect(answer).toContainText('About 2 events');
+      await expect(answer).toContainText('This number leaves out: door');
+      await expect(page.getByText('Still indexing older events: 10 of 40 done.')).toBeVisible();
 
       const axe = new AxeBuilder({ page }).include('#root').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
       // Classic keeps ZoneMinder's own colours (a11y-baseline.json).
