@@ -105,4 +105,82 @@ test.describe('Mobile (390 px)', () => {
       expect(scrollWidth).toBeLessThanOrEqual(innerWidth + 1);
     });
   }
+
+  // A phone opens the watch page to see the picture, so the picture gets the
+  // screen: the full width upright, with the details below it, and the full
+  // height on its side. Beside a fixed-width panel it was 38 px wide.
+  for (const [width, height] of [[360, 740], [390, 844], [740, 360], [844, 390]]) {
+    for (const lang of ['en', 'ar']) {
+      test(`modern: the watch picture takes the screen at ${width}x${height} in ${lang} @route:monitors.watch`, async ({
+        loggedInPage: page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await page.evaluate((l) => localStorage.setItem('zm-lang', l), lang);
+        await gotoSkin(page, `/monitors/${SEED.monitors.frontDoor}`, 'modern');
+        await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+
+        const stage = page.getByTestId('watch-stage');
+        // Without the scrollbar, which WebKit gives a width of its own.
+        const room = await page.getByTestId('watch-scroll').evaluate((el) => el.clientWidth);
+        await expect
+          .poll(async () => {
+            const picture = await stage.boundingBox();
+            const region = await page.getByTestId('watch-scroll').boundingBox();
+            if (!picture || !region) return 'no box';
+            // As wide as the screen, or as tall as the space there is.
+            const fills = picture.width >= room - 2 || picture.height >= region.height * 0.9;
+            const whole = picture.y >= region.y - 1
+              && picture.y + picture.height <= region.y + region.height + 1
+              && picture.x >= -1 && picture.x + picture.width <= width + 1;
+            const shaped = Math.abs(picture.width / picture.height - 16 / 9) < 0.12;
+            return fills && whole && shaped ? 'fills'
+              : `${JSON.stringify(picture)} in ${JSON.stringify(region)}`;
+          }, { timeout: 15_000 })
+          .toBe('fills');
+
+        const picture = (await stage.boundingBox())!;
+        const panel = page.locator('main aside');
+        const panelBox = (await panel.boundingBox())!;
+        // The widest phones have room for the panel beside the picture.
+        const beside = panelBox.x >= picture.x + picture.width - 1
+          || panelBox.x + panelBox.width <= picture.x + 1;
+        if (width < 768 || !beside) {
+          expect(panelBox.y).toBeGreaterThanOrEqual(picture.y + picture.height - 1);
+          expect(panelBox.width).toBeGreaterThanOrEqual(room - 2);
+        }
+        await panel.scrollIntoViewIfNeeded();
+        await expect(panel).toBeInViewport();
+
+        const { scrollWidth, innerWidth } = await overflowsSideways(page);
+        expect(scrollWidth).toBeLessThanOrEqual(innerWidth + 1);
+      });
+    }
+  }
+
+  // On its side a phone shows little but the picture, so a swipe over the
+  // picture has to scroll. The swipe is Chrome's own (over CDP):
+  // Playwright's touchscreen only taps.
+  test('modern: a swipe over the watch picture scrolls to the details @route:monitors.watch', async ({
+    loggedInPage: page, browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'needs the Chrome DevTools Protocol');
+    await page.setViewportSize({ width: 740, height: 360 });
+    await gotoSkin(page, `/monitors/${SEED.monitors.frontDoor}`, 'modern');
+    // No camera streams here, so the "Stream not active" cover lies over the
+    // video. Let the swipe through to the video, as when it plays.
+    await page.addStyleTag({
+      content: '[data-testid=watch-stage] > div > :not(:has(video)) { pointer-events: none }',
+    });
+    const box = (await page.getByTestId('watch-stage').boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.synthesizeScrollGesture', {
+      x: box.x + box.width / 4,
+      y: box.y + box.height * 0.9,
+      yDistance: -180,
+      gestureSourceType: 'touch',
+    });
+    await expect
+      .poll(() => page.getByTestId('watch-scroll').evaluate((el) => el.scrollTop))
+      .toBeGreaterThan(100);
+  });
 });

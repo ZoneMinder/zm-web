@@ -258,8 +258,9 @@ export function usePinchZoom<T extends HTMLElement>(enabled = true, clickToZoom 
   const style: CSSProperties = {
     transform: zoomed ? `translate(${state.x}px, ${state.y}px) scale(${state.scale})` : undefined,
     transformOrigin: 'center center',
-    // Without this the browser takes the gesture for its own page zoom.
-    touchAction: zoomed ? 'none' : 'pinch-zoom',
+    // Without this the browser takes the gesture for its own page zoom. One
+    // finger still scrolls the page until there is something to pan.
+    touchAction: zoomed ? 'none' : 'pan-x pan-y',
     cursor: zoomed ? 'grab' : undefined,
   };
 
