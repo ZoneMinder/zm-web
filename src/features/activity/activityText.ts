@@ -214,6 +214,8 @@ function sentence(t: TFunction, entry: ActivityEntry): Sentence {
     case 'monitor.alarm': return [t('{{who}} switched the alarm of {{object}}', n), t('{{who}} tried to switch the alarm of {{object}}', n)];
     case 'monitor.describe': return [t('{{who}} asked for a description of {{object}}', n), t('{{who}} tried to get a description of {{object}}', n)];
 
+    case 'vision_provider.test': return [t('{{who}} tested the vision model', n), t('{{who}} tried to test the vision model', n)];
+
     case 'monitor_action.run':
     case 'daemon.start':
     case 'system.startup': return [t('{{who}} started {{object}}', n), t('{{who}} tried to start {{object}}', n)];

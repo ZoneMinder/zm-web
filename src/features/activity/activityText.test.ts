@@ -81,6 +81,8 @@ describe('describeEntry: other actions', () => {
     ['redacted copy, refused', { action: 'event.redact', object_kind: 'event', object_id: '101', object_name: 'Event-101', result: 'denied' }, 'admin tried to get a redacted copy of event 101'],
     ['redacted copy, opened', { action: 'event.download_redacted', object_kind: 'event', object_id: '101', object_name: 'Event-101' }, 'admin watched or downloaded a redacted copy of event 101'],
     ['redacted copy, deleted', { action: 'event.delete_redacted', object_kind: 'event', object_id: '101', object_name: 'Event-101' }, 'admin cancelled or deleted a redacted copy of event 101'],
+    ['vision model, tested', { action: 'vision_provider.test', object_kind: 'vision_provider', object_id: null, object_name: null }, 'admin tested the vision model'],
+    ['vision model, test refused', { action: 'vision_provider.test', object_kind: 'vision_provider', object_id: null, object_name: null, result: 'denied' }, 'admin tried to test the vision model'],
     ['camera', { action: 'ptz.zoom' }, 'admin used the camera controls of Driveway'],
     ['daemon', { actor: 'service', user_id: null, user_name: 'zmdc', action: 'daemon.restart', object_kind: 'daemon', object_id: 'zmstats.pl', object_name: null }, 'ZoneMinder (zmdc) restarted zmstats.pl'],
     ['retention', { actor: 'service', user_id: null, user_name: 'retention', action: 'event.expire', object_kind: 'event', object_id: null, object_name: null, details: { events: 1 } }, 'ZoneMinder (retention) removed 1 old event'],
