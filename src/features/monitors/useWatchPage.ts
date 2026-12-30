@@ -40,16 +40,19 @@ export interface WatchModeUpdate {
  * Force Alarm / Cancel — the legacy watch buttons, backed by
  * `PATCH /monitors/{id}/alarm`. Nothing is PATCHed to read the state: the
  * live alarm state comes from `GET /monitor-status/{id}`, and a PATCH
- * `action: 'status'` answers 403 to a grant without Monitors edit. `forced`
- * tracks what this session did until that live state arrives: legacy flips
- * the button to Cancel whenever the stream is in Alarm or Alert
- * (`MonitorStream.js:1474`), whoever raised it.
+ * `action: 'status'` answers 403 to a grant without Monitors edit. That live
+ * state doesn't say who raised an alarm, so `forced` is what this session did.
  */
 export interface WatchAlarmState {
   /** The grant can force an alarm (Monitors: Edit) on a capturing monitor. */
   available: boolean;
-  /** This session forced an alarm and has not cancelled it. */
+  /** This session forced an alarm, which has not been cancelled and is not over. */
   forced: boolean;
+  /**
+   * In Alarm or Alert, whoever raised it: when legacy flips its button to
+   * Cancel (`MonitorStream.js:1474`).
+   */
+  on: boolean;
   isPending: boolean;
   error: string | null;
   force: () => void;
@@ -459,7 +462,10 @@ export function useWatchPage(monitorId: number): WatchPageState {
         if (popupOnAlarm) window.focus();
         refreshEvents();
       },
-      onEnd: refreshEvents,
+      onEnd: () => {
+        setAlarmForced(false);
+        refreshEvents();
+      },
     },
     monitor?.analysing,
   );
@@ -481,7 +487,8 @@ export function useWatchPage(monitorId: number): WatchPageState {
   const alarm: WatchAlarmState = {
     // A WebSite monitor has no capture process to alarm.
     available: can('monitors', 'Edit') && !!monitor && monitor.capturing !== 'None' && monitor.type !== 'WebSite',
-    forced: alarmStatus.state != null
+    forced: alarmForced,
+    on: alarmStatus.state != null
       ? alarmStatus.state === 'alarm' || alarmStatus.state === 'alert'
       : alarmForced,
     isPending: alarmMutation.isPending,

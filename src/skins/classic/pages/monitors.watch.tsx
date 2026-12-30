@@ -309,11 +309,11 @@ export default function ClassicMonitorWatchPage({ monitorId }: PagePropsMap['mon
                 without Monitors edit it is disabled with legacy's suffix
                 (watch.js:984). */}
             <ClassicIconButton
-              aria-label={alarm.forced ? t('Cancel Forced Alarm') : t('Force Alarm')}
+              aria-label={alarm.on ? t('Cancel Forced Alarm') : t('Force Alarm')}
               title={canEditMonitors ? undefined : cannotEditReason(t, t('Force Alarm'), t('Monitors'))}
-              onClick={alarm.forced ? alarm.cancel : alarm.force}
+              onClick={alarm.on ? alarm.cancel : alarm.force}
               disabled={!canEditMonitors || !isEnabled || alarm.isPending || !alarm.available}
-              aria-pressed={alarm.forced}
+              aria-pressed={alarm.on}
               className={RED_SQUARE}
             >
               <AlertCircle size={15} aria-hidden />

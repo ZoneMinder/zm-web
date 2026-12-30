@@ -72,6 +72,8 @@ silently doing nothing.
   beside it and left it a third of the screen.
 - A screen reader says which switch it is on in the monitor editor. It said
   only "Enabled" or "Disabled".
+- The watch page says "Alarm forced" only after you forced one. It lit up for
+  every detection.
 - A live picture that stops says so. The watch page, the console, montage and
   cycle say "No picture since 08:41:20" on the picture instead of LIVE, on
   every player and both engines, and on zm-next they say why. Before, the last
