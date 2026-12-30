@@ -213,3 +213,29 @@ test.describe('Logs, classic Back', () => {
     await expectPath(page, '/events');
   });
 });
+
+test.describe('Logs, classic layout', () => {
+  test.skip(seededOnly.condition, seededOnly.reason);
+
+  test('classic: the log table spans a wide window @skin:classic @route:logs', async ({ loggedInPage: page }) => {
+    // Legacy's log view uses the whole width. A centred max-width column left
+    // a 1920 px window with 270 px empty on each side of the table.
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await gotoSkin(page, '/logs', 'classic');
+    const table = page.locator('table').first();
+    await expect(table.locator('tbody tr').first()).toBeVisible();
+    expect((await table.boundingBox())!.width).toBeGreaterThan(1920 - 80);
+  });
+
+  test('classic: a picker\'s clear button sits inside its field, centred @skin:classic @route:logs', async ({
+    loggedInPage: page,
+  }) => {
+    await gotoSkin(page, '/logs', 'classic');
+    const input = page.getByRole('combobox', { name: 'Component', exact: true });
+    const field = (await input.locator('..').boundingBox())!;
+    const clear = (await page.getByRole('button', { name: 'Clear component' }).boundingBox())!;
+    // Inside the border, not on it, and level with the field's middle.
+    expect(clear.x + clear.width).toBeLessThan(field.x + field.width - 1);
+    expect(Math.abs((clear.y + clear.height / 2) - (field.y + field.height / 2))).toBeLessThan(1);
+  });
+});
