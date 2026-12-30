@@ -124,6 +124,7 @@ export const FLOWS: Flow[] = [
   { id: 'events.show-all-rows', page: 'events.list', skins: BOTH, rows: ['events:T4', 'events:T6'] },
   { id: 'events.hover-preview', page: 'events.list', skins: BOTH, rows: ['events:C1'] },
   { id: 'events.manage-tags', page: 'events.tags', skins: BOTH, rows: ['events:E19'] },
+  { id: 'search.find-and-play', page: 'events.search', skins: BOTH },
   { id: 'events.export-page', page: 'events.export', skins: BOTH, rows: ['events:B6', 'event-view:T5'] },
 
   // Filters.

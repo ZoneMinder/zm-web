@@ -59,6 +59,8 @@ const ANCHORS: Record<PageKey, Anchor> = {
   'events.frame': (p) => p.getByTestId('frame-title').or(p.getByTestId('frame-score')).first(),
   'events.stats': (p) => p.getByTestId('stats-table'),
   'events.tags': (p) => p.getByRole('textbox', { name: 'Name of tag e2e-person' }),
+  // The seeded server has search off; search.spec.ts covers it switched on.
+  'events.search': (p) => p.getByRole('heading', { name: 'Search is switched off' }),
   'events.export': (p) => p.getByTestId('export-events'),
   timeline: (p) => p.getByTestId('timeline-chart'),
   filters: (p) => p.getByRole('button', { name: /add condition/i }).first(),
@@ -109,6 +111,9 @@ const ANCHORS: Record<PageKey, Anchor> = {
   'settings.cron': (p) => p.getByRole('button', { name: 'Add a scheduled task' }),
 };
 
+/** Pages classic knowingly takes from modern: the list in `src/skins/registry.test.ts`. */
+const CLASSIC_BORROWS: PageKey[] = ['events.search'];
+
 // Nothing here writes to the stack, so its tests run side by side instead of
 // one after another on a single worker.
 test.describe.configure({ mode: 'parallel' });
@@ -122,7 +127,8 @@ test.describe('Route happy paths', () => {
         await gotoSkin(page, route.path, skin);
         await expect(ANCHORS[route.key](page, skin)).toBeVisible({ timeout: 20_000 });
         // No page may fall back to another skin's implementation silently.
-        await expect(page.locator('[data-skin-fallback]')).toHaveCount(0);
+        const borrowed = skin === 'classic' && CLASSIC_BORROWS.includes(route.key);
+        await expect(page.locator('[data-skin-fallback]')).toHaveCount(borrowed ? 1 : 0);
       });
     }
 

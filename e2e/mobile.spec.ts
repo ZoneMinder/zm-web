@@ -16,6 +16,7 @@ import { SEED } from './seed/seed-data';
 const PAGES: Array<{ key: string; path: string; tag: string }> = [
   { key: 'console', path: '/', tag: '@route:console' },
   { key: 'events', path: '/events', tag: '@route:events.list' },
+  { key: 'search', path: '/events/search', tag: '@route:events.search' },
   { key: 'watch', path: `/monitors/${SEED.monitors.frontDoor}`, tag: '@route:monitors.watch' },
   { key: 'settings', path: '/settings', tag: '@route:settings.options' },
 ];

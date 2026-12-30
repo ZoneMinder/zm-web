@@ -41,6 +41,7 @@ export const ROUTES: readonly RouteEntry[] = [
   { key: 'events.frame', path: `/events/${SEED.events.withFrames[0]}/frames/1`, auth: true },
   { key: 'events.stats', path: `/events/${SEED.events.withFrames[0]}/stats?fid=1`, auth: true },
   { key: 'events.tags', path: '/events/tags', auth: true },
+  { key: 'events.search', path: '/events/search', auth: true },
   { key: 'events.export', path: `/events/export?eids=${SEED.events.withFrames[0]}`, auth: true },
   { key: 'timeline', path: '/timeline', auth: true },
   { key: 'filters', path: '/filters', auth: true },
