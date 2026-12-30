@@ -57,7 +57,7 @@ export interface SearchQuery {
 
 export interface SearchFound {
   off: false;
-  /** Written by a language model, when the server has one. */
+  /** Written by a language model, when the server has one, or by zm-api to go with `approximate_count`. */
   answer?: string | null;
   /** The exact number, for a "how many" question. Null when only `approximate_count` is known. */
   count?: number | null;

@@ -178,6 +178,17 @@ describe('search page — the answer', () => {
     expect(screen.queryByText(/leaves out/)).toBeNull();
   });
 
+  it("leaves out zm-api's own sentence about the count, which no model wrote", async () => {
+    searchOn({
+      answer: 'The count for "cars" is 612. This is not exact, because it leaves out what was not understood: "red".',
+      approximate_count: { count: 612, ignored: ['red'], indexing: false },
+    });
+    renderRoute('/events/search?q=how%20many%20red%20cars');
+    expect(await screen.findByText('About 612 events')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Answer' })).toBeNull();
+    expect(screen.queryByText(/language model/)).toBeNull();
+  });
+
   it('has no answer box when the server wrote none', async () => {
     searchOn();
     renderRoute('/events/search?q=van');

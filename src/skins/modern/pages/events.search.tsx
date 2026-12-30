@@ -311,14 +311,16 @@ function NothingFound({ s, onLeave }: { s: SearchPageState; onLeave: () => void 
 function Answer({ found }: { found: SearchFound }) {
   const { t } = useTranslation();
   const moments = new Map(found.citations.map((c) => [c.event_id, c.ts]));
-  const { answer, count, approximate_count: approximate } = found;
+  const { count, approximate_count: approximate } = found;
+  // With a count that is not exact, zm-api's answer is that same count in a sentence.
+  const answer = approximate ? null : found.answer;
   const understood = found.understood?.text;
   if (!answer && count == null && !approximate && !understood) return null;
   return (
     <div className="px-3 pt-3 space-y-2 max-w-3xl text-sm">
       {understood && <p className="text-fg-dim">{t('Understood as: {{text}}', { text: understood })}</p>}
       {count != null && <p className="font-medium text-fg">{t('{{count}} event in total', { count })}</p>}
-      {count == null && approximate && (
+      {approximate && (
         <div>
           <p className="font-medium text-fg">{t('About {{count}} event', { count: approximate.count })}</p>
           {approximate.ignored.length > 0 && (

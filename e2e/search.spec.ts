@@ -29,7 +29,6 @@ async function withSearch(page: Page) {
     asked.push(new URL(route.request().url()).search);
     return route.fulfill({ json: {
       answer: `One person came [event ${FIRST}].`, count: null, citations: [person, car], backend: 'mariadb',
-      approximate_count: { count: 2, ignored: ['door'], indexing: true },
     } });
   });
   return asked;
@@ -49,10 +48,7 @@ test.describe('Event search', () => {
       const results = page.getByRole('list', { name: 'Search results' });
       await expect(results.getByRole('listitem')).toHaveCount(2);
       await expect(results.getByRole('listitem').first()).toContainText(SEED.monitors.names[SEED.monitors.frontDoor]);
-      const answer = page.getByRole('region', { name: 'Answer' });
-      await expect(answer.getByRole('link', { name: `Event ${FIRST}` })).toBeVisible();
-      await expect(answer).toContainText('About 2 events');
-      await expect(answer).toContainText('This number leaves out: door');
+      await expect(page.getByRole('region', { name: 'Answer' }).getByRole('link', { name: `Event ${FIRST}` })).toBeVisible();
       await expect(page.getByText('Still indexing older events: 10 of 40 done.')).toBeVisible();
 
       const axe = new AxeBuilder({ page }).include('#root').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
