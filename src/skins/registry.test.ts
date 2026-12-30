@@ -8,7 +8,7 @@ import type { PageKey } from './types';
  * ever shrinks: give classic its own page, then delete the key here. Adding a
  * key means a new page shipped without a classic layout — do that knowingly.
  */
-const CLASSIC_BORROWS: readonly PageKey[] = ['events.search', 'events.results', 'activity'];
+const CLASSIC_BORROWS: readonly PageKey[] = ['events.search', 'events.results', 'events.redact', 'activity'];
 
 describe('skin registry', () => {
   it('knows both skins and rejects unknown ids', () => {

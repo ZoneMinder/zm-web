@@ -37,6 +37,7 @@ import {
   RefreshCw,
   ExternalLink,
   Sparkles,
+  EyeOff,
 } from 'lucide-react';
 
 import { AppShell } from '@/skins/AppShell';
@@ -53,6 +54,7 @@ import { ExportEventsModal } from '@/features/events/ExportEventsModal';
 import { GenerateVideoModal } from '@/features/events/GenerateVideoModal';
 import { maxScoreFrameParams } from '@/features/events/maxScoreLink';
 import { useSearchStatus } from '@/features/search/useSearchStatus';
+import { useRedactStatus } from '@/features/redact/useRedactStatus';
 import { useEventFileCheck } from '@/features/events/useEventFileCheck';
 import {
   useCodecOptions, useRateOptions, useReplayModeOptions, useScaleOptions,
@@ -83,6 +85,7 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
   const { formatDateTime, formatTime: formatClock } = useDateTimeFormat();
   const s = useEventDetailPage(eventId);
   const searchOn = useSearchStatus().data?.on === true;
+  const canRedact = useRedactStatus().data === true;
   // Pinch / trackpad-pinch / drag to inspect a detail in the frame.
   const { ref: zoomRef, style: zoomStyle, scale: zoomScale, zoomIn, zoomOut } =
     usePinchZoom<HTMLDivElement>(true, true, { memory: s.zoomMemory });
@@ -1012,6 +1015,20 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
                     <FileVideo size={14} aria-hidden />
                     {t('Generate Video')}
                   </button>
+                  {canRedact && (
+                    <Link
+                      to="/events/$eventId/redact"
+                      params={{ eventId: String(event.id) }}
+                      className={clsx(
+                        'flex items-center justify-center gap-2 w-full px-3 py-1.5 rounded text-sm',
+                        'bg-surface border border-border-subtle',
+                        'text-fg hover:border-border hover:bg-surface-2 transition-colors'
+                      )}
+                    >
+                      <EyeOff size={14} aria-hidden />
+                      {t('Make a redacted copy')}
+                    </Link>
+                  )}
 
                   <RequirePerm feature="events" level="Edit">
                     <button

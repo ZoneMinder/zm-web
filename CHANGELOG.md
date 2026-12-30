@@ -33,6 +33,12 @@ silently doing nothing.
   failed. It filters by person, action, result, object, address and time,
   and downloads as CSV. A monitor's page and a user's form link to their own
   history. It needs a zm-api with an audit log, and stays hidden without one.
+- Redacted copies: from an event, make a copy for somebody who is in it, with
+  everybody else covered. Choose people, faces, number plates or vehicles.
+  You can look up who is in the recording first and choose who stays visible.
+  The page shows the progress, plays, downloads and deletes copies, and says
+  when each one expires. It needs a zm-api with redaction and zm-next on the
+  server, and the link stays hidden without the first.
 
 ## [1.0.0-alpha.1] - 2026-12-28
 

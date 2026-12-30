@@ -442,14 +442,15 @@ const searchIsOff = () => HttpResponse.json(
   { status: 503 },
 );
 
-/** A stock zm-api keeps no plates, speeds, faces or reviews yet; a test that wants them overrides this. */
-const noResults = ({ request }: { request: Request }) => HttpResponse.json(
+/** A stock zm-api keeps no plates, speeds, faces or reviews and makes no redacted copies yet; a test that wants them overrides this. */
+const noRoute = ({ request }: { request: Request }) => HttpResponse.json(
   { kind: 'NOT_FOUND_ERROR', error_message: `No route for GET ${new URL(request.url).pathname}`, code: null, details: [] },
   { status: 404 },
 );
 
 const events: HttpHandler[] = [
-  http.get(`${API}/events/:id/results`, noResults),
+  http.get(`${API}/events/:id/results`, noRoute),
+  http.get(`${API}/events/:id/redactions/:job`, noRoute),
   // A zm-api from before the audit log; a test that wants one overrides this.
   http.get(`${API}/audit`, () => HttpResponse.json({ kind: 'NOT_FOUND', error_message: 'not found', code: null, details: [] }, { status: 404 })),
   http.get(`${API}/search`, searchIsOff),

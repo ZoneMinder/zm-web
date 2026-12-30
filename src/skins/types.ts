@@ -43,6 +43,7 @@ export type PageKey =
   | 'events.frames'
   | 'events.frame'
   | 'events.stats'
+  | 'events.redact'
   | 'events.tags'
   | 'events.search'
   | 'events.results'
@@ -91,6 +92,7 @@ export interface PagePropsMap {
   'events.frame': { eventId: number; frameId: number };
   /** No `frameId` opens the max-score frame. */
   'events.stats': { eventId: number; frameId?: number };
+  'events.redact': { eventId: number };
   'events.tags': Record<never, never>;
   'events.search': Record<never, never>;
   'events.results': Record<never, never>;
