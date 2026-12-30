@@ -4,8 +4,8 @@ import type { ZoneSettingField } from '@/features/zones/zoneSettings';
 /**
  * What zm-next doesn't use of a monitor. ZoneMinder's own capture process
  * (zmc) reads these columns; zm-api builds a zm-next worker from the path,
- * the sign-in, the frame size, Capturing, Analysing, Recording, the storage
- * area and the zones (zm-api `service/zmnext/pipeline.rs`). A column that
+ * the sign-in, the frame size, Capturing, Analysing, Recording, Record audio,
+ * the storage area and the zones (zm-api `service/zmnext/pipeline.rs`). A column that
  * zm-api or this UI reads for itself is not here, whatever the engine: PTZ,
  * ONVIF events, the secondary path, orientation, the viewing defaults.
  *
@@ -23,8 +23,8 @@ export const ZMNEXT_IGNORED_FIELDS: ReadonlySet<string> = new Set([
   'analysis_source', 'analysis_image', 'analysis_fps_limit', 'ref_blend_perc', 'alarm_ref_blend_perc',
   'analysis_update_delay', 'use_amcrest_api',
   'audio_detection', 'audio_threshold', '_audio_level', 'audio_alarm_score',
-  // Recording: zm-next stores what the camera sends, with server-wide limits
-  'recording_source', 'video_writer', 'save_jpe_gs', 'record_audio', '_record_audio', 'output_codec', 'encoder',
+  // Recording: zm-next stores the camera's own video, with server-wide limits
+  'recording_source', 'video_writer', 'save_jpe_gs', 'output_codec', 'encoder',
   '_encoder_template', 'encoder_parameters', 'encoder_hw_accel_name', 'encoder_hw_accel_device',
   'output_container', 'wall_clock_timestamps', 'event_close_mode', 'event_prefix',
   'section_length', 'section_length_warn', 'min_section_length', 'event_start_command', 'event_end_command',
