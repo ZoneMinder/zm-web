@@ -13,7 +13,7 @@ import type { ZoneSettingField } from '@/features/zones/zoneSettings';
  */
 export const ZMNEXT_IGNORED_FIELDS: ReadonlySet<string> = new Set([
   // General
-  'function', 'decoding_enabled', 'linked_monitors', '_triggers',
+  'decoding_enabled', 'linked_monitors', '_triggers',
   // Source: zm-next opens Path as an RTSP URL
   'decoding', 'device', 'channel', 'format', 'palette', 'v4l_multi_buffer', 'v4l_captures_per_frame',
   'protocol', 'method', 'host', 'port', 'sub_path', 'options',
