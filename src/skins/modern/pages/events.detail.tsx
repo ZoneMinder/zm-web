@@ -58,6 +58,7 @@ import {
   useCodecOptions, useRateOptions, useReplayModeOptions, useScaleOptions,
 } from '@/features/events/playbackOptions';
 import { PlayerOverlayControls } from '@/features/events/PlayerOverlayControls';
+import { EventFindings } from '../components/EventFindings';
 import { useDocumentTitle } from '../layouts/useDocumentTitle';
 import { TagChips } from '@/features/events/TagChips';
 import { FrameScrubber } from '@/features/events/FrameScrubber';
@@ -102,6 +103,12 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
   const canGoBack = useCanGoBack();
   const { missingPath } = useEventFileCheck(event);
   const [mediaOpen, setMediaOpen] = useState<'export' | 'video' | null>(null);
+
+  // From a list under the player, which may have scrolled out of view.
+  const playFrom = (seconds: number) => {
+    s.seekTo(seconds);
+    playerRef.current?.scrollIntoView?.({ block: 'nearest' });
+  };
 
   // Wire values stay as-is; only the display label is translated.
 
@@ -573,6 +580,8 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
                 <span>{t('Time')}: <span className="text-fg">{startTime ? formatClock(new Date(startTime.getTime() + currentTime * 1000)) : '—'}</span></span>
                 <span>{t('Zoom')}: <span className="text-fg">{zoomScale.toFixed(1)}</span>x</span>
               </p>
+
+              <EventFindings eventId={event.id} startTime={startTime} onSeek={playFrom} />
 
               {/* Stats panel — collapsible per-event diagnostics. Pulled
                   from the existing event payload, no extra fetch. */}

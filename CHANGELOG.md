@@ -23,6 +23,11 @@ silently doing nothing.
   bar. It shows in the menu only when event search is on in zm-api, which
   needs MariaDB 11.8 or newer, and it reads zm-next's descriptions, notes
   and tags.
+- Findings: the number plates, vehicle speeds, recognised faces and written
+  reviews that zm-next sends to zm-api, on one page and on each event. Find a
+  plate by the whole of it, a part, or with one wrong character. Speeds are in
+  km/h or mph. A plate or a name you search for stays out of the address bar.
+  It shows in the menu only when zm-api keeps findings.
 
 ## [1.0.0-alpha.1] - 2026-12-28
 

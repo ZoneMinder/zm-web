@@ -18,6 +18,8 @@ export const THEME_OPTIONS: readonly ThemePreference[] = ['system', 'light', 'da
 /** Where the classic skin puts its menu (`zmNavbar_type`): across the top, behind a button, or down the side. */
 export type ClassicNavbar = 'normal' | 'collapsed' | 'left';
 
+export type SpeedUnit = 'kmh' | 'mph';
+
 interface UiState {
   /** Sidebar collapsed state (modern skin). */
   sidebarCollapsed: boolean;
@@ -40,6 +42,10 @@ interface UiState {
    */
   maxLiveTiles: number;
   setMaxLiveTiles: (n: number) => void;
+
+  /** Unit for vehicle speeds; null follows the browser's region. */
+  speedUnit: SpeedUnit | null;
+  setSpeedUnit: (unit: SpeedUnit | null) => void;
 
   /**
    * Classic skin chrome, persisted the way the legacy UI persists it in
@@ -87,6 +93,9 @@ export const useUiStore = create<UiState>()(
       setMaxLiveTiles: (n) =>
         set({ maxLiveTiles: Number.isFinite(n) && n >= 1 ? Math.floor(n) : DEFAULT_MAX_LIVE_TILES }),
 
+      speedUnit: null,
+      setSpeedUnit: (unit) => set({ speedUnit: unit }),
+
       classicStatBarOpen: true,
       toggleClassicStatBar: () => set((s) => ({ classicStatBarOpen: !s.classicStatBarOpen })),
       classicFilterPanelOpen: true,
@@ -110,6 +119,7 @@ export const useUiStore = create<UiState>()(
         skin: state.skin,
         theme: state.theme,
         maxLiveTiles: state.maxLiveTiles,
+        speedUnit: state.speedUnit,
         classicStatBarOpen: state.classicStatBarOpen,
         classicFilterPanelOpen: state.classicFilterPanelOpen,
         classicEventsFilterBarOpen: state.classicEventsFilterBarOpen,

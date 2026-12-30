@@ -25,6 +25,7 @@ export const ALL_PAGE_KEYS: readonly PageKey[] = [
   'events.stats',
   'events.tags',
   'events.search',
+  'events.results',
   'events.export',
   'filters',
   'groups',

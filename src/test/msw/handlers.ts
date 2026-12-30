@@ -442,7 +442,14 @@ const searchIsOff = () => HttpResponse.json(
   { status: 503 },
 );
 
+/** A stock zm-api keeps no plates, speeds, faces or reviews yet; a test that wants them overrides this. */
+const noResults = ({ request }: { request: Request }) => HttpResponse.json(
+  { kind: 'NOT_FOUND_ERROR', error_message: `No route for GET ${new URL(request.url).pathname}`, code: null, details: [] },
+  { status: 404 },
+);
+
 const events: HttpHandler[] = [
+  http.get(`${API}/events/:id/results`, noResults),
   http.get(`${API}/search`, searchIsOff),
   http.get(`${API}/search/index`, searchIsOff),
   http.get(`${API}/search/status`, () => HttpResponse.json({ enabled: false, backend: 'none', reason: SEARCH_OFF })),
