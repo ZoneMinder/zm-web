@@ -32,18 +32,22 @@ export class ApiClientError extends Error {
    * better by asking again, and the server says when.
    */
   retryAfterMs?: number;
+  /** Why a feature is off, in the server's words, when it gave a `reason`. */
+  reason?: string;
 
   constructor(
     message: string,
     status: number,
     details?: Record<string, string>[],
     retryAfterMs?: number,
+    reason?: string,
   ) {
     super(message);
     this.name = 'ApiClientError';
     this.status = status;
     this.details = details;
     this.retryAfterMs = retryAfterMs;
+    this.reason = reason;
   }
 
   get kind(): ApiErrorKind {
@@ -209,12 +213,14 @@ async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let errorMessage = `HTTP ${response.status}`;
     let details: Record<string, string>[] | undefined;
+    let reason: string | undefined;
 
     try {
       const errorData: ApiError = await response.json();
       // zm-api's envelope is {kind, error_message, code, details}; older shapes used message/error.
       errorMessage = errorData.error_message || errorData.message || errorData.error || errorMessage;
       details = errorData.details;
+      reason = errorData.reason ?? undefined;
     } catch {
       // Response wasn't JSON
     }
@@ -224,7 +230,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
       : undefined;
     if (response.status === 429) noteRateLimited(retryAfterMs);
 
-    throw new ApiClientError(errorMessage, response.status, details, retryAfterMs);
+    throw new ApiClientError(errorMessage, response.status, details, retryAfterMs, reason);
   }
 
   // Handle 204 No Content
@@ -297,7 +303,11 @@ async function networkFetch(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
-export async function apiGet<T>(endpoint: string, params?: Record<string, string | number | boolean | undefined>): Promise<T> {
+export async function apiGet<T>(
+  endpoint: string,
+  params?: Record<string, string | number | boolean | undefined>,
+  signal?: AbortSignal,
+): Promise<T> {
   const url = new URL(`${API_BASE}${endpoint}`, window.location.origin);
 
   if (params) {
@@ -311,6 +321,7 @@ export async function apiGet<T>(endpoint: string, params?: Record<string, string
   const response = await authedFetch(url.toString(), {
     method: 'GET',
     headers: { 'Content-Type': 'application/json' },
+    signal,
   });
 
   return handleResponse<T>(response);

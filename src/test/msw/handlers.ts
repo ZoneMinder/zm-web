@@ -435,7 +435,15 @@ const live: HttpHandler[] = [
   http.get(`${API}/live/:id/hls/master.m3u8`, () => new HttpResponse('#EXTM3U')),
 ];
 
+/** Event search is off on a stock zm-api; a test that wants it overrides these. */
+const searchIsOff = () => HttpResponse.json(
+  { kind: 'SERVICE_UNAVAILABLE_ERROR', error_message: 'service unavailable: event search is disabled', code: null, details: [] },
+  { status: 503 },
+);
+
 const events: HttpHandler[] = [
+  http.get(`${API}/search`, searchIsOff),
+  http.get(`${API}/events/:id/similar`, searchIsOff),
   http.get(`${API}/events`, ({ request }) => {
     const url = new URL(request.url);
     const monitorId = num(url.searchParams.get('monitor_id'));

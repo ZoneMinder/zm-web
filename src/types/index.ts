@@ -8,6 +8,8 @@ export interface ApiError {
   error: string;
   message: string;
   details?: Record<string, string>[];
+  /** Why a feature is off, on the 503 that says it is. */
+  reason?: string | null;
 }
 
 // ============================================

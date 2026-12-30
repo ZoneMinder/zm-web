@@ -361,6 +361,11 @@ const CALLS: Record<string, Record<string, Call>> = {
     deleteReport: { args: [1] },
     getEventAudit: { args: [] },
   },
+  search: {
+    searchEvents: { args: [{ q: 'red van', k: 20 }] },
+    similarEvents: { args: [1, 20] },
+    getSearchStatus: { args: [] },
+  },
   servers: {
     listServers: { args: [] },
     createServer: {
