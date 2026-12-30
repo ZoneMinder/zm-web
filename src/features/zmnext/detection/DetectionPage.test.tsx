@@ -184,7 +184,7 @@ describe('what it looks for', () => {
     stored.settings = { conf_threshold: 0.6 };
     open();
     const form = await looksFor();
-    await userEvent.click(await form.findByRole('button', { name: 'Use the default for Minimum confidence' }));
+    await userEvent.click(await form.findByRole('button', { name: 'Use default for Minimum confidence' }));
     expect(form.getByLabelText('Minimum confidence')).toHaveValue(null);
     await save();
     await waitFor(() => expect(writes()).toEqual(['clear']));
