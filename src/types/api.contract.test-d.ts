@@ -17,6 +17,7 @@
  * allowed — see `MonitorOmissions` below.
  */
 import type { components } from './api.generated';
+import type { EventReview, FaceSighting, PlatePass, VehicleSpeed } from '@/api/results';
 import type { SearchCitation, SearchFound, SearchIndexProgress } from '@/api/search';
 import type { Monitor, ZmEvent, User } from './index';
 
@@ -52,4 +53,7 @@ export type UserDrift = AssertNoDrift<Mismatched<User, Schemas['UserResponse']>>
 export type SearchCitationDrift = AssertNoDrift<Mismatched<SearchCitation, Schemas['SearchCitation']>>;
 export type SearchDrift = AssertNoDrift<Mismatched<SearchFound, Schemas['SearchResponse']>>;
 export type SearchIndexDrift = AssertNoDrift<Mismatched<SearchIndexProgress, Schemas['BackfillProgress']>>;
-
+export type PlateDrift = AssertNoDrift<Mismatched<PlatePass, Schemas['PlatePassResponse']>>;
+export type SpeedDrift = AssertNoDrift<Mismatched<VehicleSpeed, Schemas['VehicleSpeedResponse']>>;
+export type FaceDrift = AssertNoDrift<Mismatched<FaceSighting, Schemas['FaceSightingResponse']>>;
+export type ReviewDrift = AssertNoDrift<Mismatched<EventReview, Schemas['ReviewResponse']>>;

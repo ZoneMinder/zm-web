@@ -361,6 +361,14 @@ const CALLS: Record<string, Record<string, Call>> = {
     deleteReport: { args: [1] },
     getEventAudit: { args: [] },
   },
+  results: {
+    listPlates: { args: [{ plate: '1AB2CD', match: 'exact' }] },
+    listSpeeds: { args: [{ over_limit: true }] },
+    listFaces: { args: [{ name: 'Ada' }] },
+    listReviews: { args: [{ rating: 'urgent' }] },
+    getEventResults: { args: [1] },
+    getResultsStatus: { args: [] },
+  },
   search: {
     searchEvents: { args: [{ q: 'red van', k: 20 }] },
     similarEvents: { args: [1, 20] },

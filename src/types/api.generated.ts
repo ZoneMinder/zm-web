@@ -301,6 +301,50 @@ export interface components {
             /** Format: int32 */
             min?: number | null;
         };
+        /** @description How far the indexing of older events is. */
+        BackfillProgress: {
+            /**
+             * Format: int64
+             * @description Until then, how far back it has come: the start of an event, epoch
+             *     seconds.
+             */
+            back_to?: number | null;
+            /**
+             * @description Whether every event has been looked at since zm-api started. Only new
+             *     ones are looked for after that.
+             */
+            complete: boolean;
+            /**
+             * Format: int64
+             * @description How many of those are in the index.
+             */
+            indexed: number;
+            /** @description What it waits for, in the `waiting` state. */
+            problem?: string | null;
+            /**
+             * Format: int64
+             * @description How many could not be indexed since zm-api started. The log names them.
+             */
+            skipped: number;
+            /**
+             * Format: int64
+             * @description When indexing started, epoch seconds.
+             */
+            started_at?: number | null;
+            state: components["schemas"]["BackfillState"];
+            /**
+             * Format: int64
+             * @description Finished events that have text.
+             */
+            total: number;
+            /**
+             * Format: int64
+             * @description When this last changed, epoch seconds.
+             */
+            updated_at?: number | null;
+        };
+        /** @enum {string} */
+        BackfillState: "off" | "running" | "waiting" | "done";
         /**
          * @description A single camera discovered by WS-Discovery, projected for the API.
          *
@@ -2291,6 +2335,26 @@ export interface components {
             width: number;
         };
         /**
+         * @description Everything found in one event, each list in the order it happened. A list
+         *     holds the first 1000; the rest are on the list endpoints with `event_id`.
+         */
+        EventResultsResponse: {
+            /**
+             * Format: int64
+             * @example 512
+             */
+            event_id: number;
+            faces: components["schemas"]["FaceSightingResponse"][];
+            /**
+             * Format: int32
+             * @example 3
+             */
+            monitor_id: number;
+            plates: components["schemas"]["PlatePassResponse"][];
+            reviews: components["schemas"]["ReviewResponse"][];
+            speeds: components["schemas"]["VehicleSpeedResponse"][];
+        };
+        /**
          * @description Field to sort events by
          * @enum {string}
          */
@@ -2506,6 +2570,39 @@ export interface components {
          * @enum {string}
          */
         ExportPart: "details" | "frames" | "images" | "video" | "misc";
+        /** @description An enrolled person who was in view. Faces that match nobody are not kept. */
+        FaceSightingResponse: {
+            /**
+             * Format: int64
+             * @description The event it was in; `null` when none covers it.
+             * @example 512
+             */
+            event_id?: number | null;
+            first_seen_at: components["schemas"]["DateTimeWrapper"];
+            /**
+             * Format: int32
+             * @description Frames they were recognised in.
+             * @example 42
+             */
+            frames: number;
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: int32
+             * @example 3
+             */
+            monitor_id: number;
+            /** @example Ada */
+            name: string;
+            /** @description When they were last seen. */
+            occurred_at: components["schemas"]["DateTimeWrapper"];
+            /**
+             * Format: double
+             * @description The best match with the enrolled face while they were in view, up to 1.
+             * @example 0.81
+             */
+            similarity: number;
+        };
         /**
          * @description One node of the filter tree: either a bracketed group of sub-expressions
          *     joined by AND/OR, or a single leaf condition.
@@ -3866,6 +3963,18 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        /** @description One page, newest first. */
+        PaginatedFacesResponse: {
+            /** Format: int64 */
+            current_page: number;
+            items: components["schemas"]["FaceSightingResponse"][];
+            /** Format: int64 */
+            last_page: number;
+            /** Format: int64 */
+            per_page: number;
+            /** Format: int64 */
+            total: number;
+        };
         /** @description Paginated response for filters */
         PaginatedFiltersResponse: {
             /** Format: int64 */
@@ -4053,11 +4162,35 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        /** @description One page, newest first. */
+        PaginatedPlatesResponse: {
+            /** Format: int64 */
+            current_page: number;
+            items: components["schemas"]["PlatePassResponse"][];
+            /** Format: int64 */
+            last_page: number;
+            /** Format: int64 */
+            per_page: number;
+            /** Format: int64 */
+            total: number;
+        };
         /** @description Paginated response for reports */
         PaginatedReportsResponse: {
             /** Format: int64 */
             current_page: number;
             items: components["schemas"]["ReportResponse"][];
+            /** Format: int64 */
+            last_page: number;
+            /** Format: int64 */
+            per_page: number;
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description One page, newest first. */
+        PaginatedReviewsResponse: {
+            /** Format: int64 */
+            current_page: number;
+            items: components["schemas"]["ReviewResponse"][];
             /** Format: int64 */
             last_page: number;
             /** Format: int64 */
@@ -4117,6 +4250,18 @@ export interface components {
             /** Format: int64 */
             current_page: number;
             items: components["schemas"]["SnapshotResponse"][];
+            /** Format: int64 */
+            last_page: number;
+            /** Format: int64 */
+            per_page: number;
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description One page, newest first. */
+        PaginatedSpeedsResponse: {
+            /** Format: int64 */
+            current_page: number;
+            items: components["schemas"]["VehicleSpeedResponse"][];
             /** Format: int64 */
             last_page: number;
             /** Format: int64 */
@@ -4285,6 +4430,70 @@ export interface components {
             errors: components["schemas"]["PathError"][];
             valid: boolean;
         };
+        /** @description A vehicle that passed a number plate reader. */
+        PlatePassResponse: {
+            /**
+             * Format: double
+             * @description 0 to 1.
+             * @example 0.94
+             */
+            confidence: number;
+            /**
+             * @description `left`, `right`, `towards`, `away` or `still`, as the camera sees it.
+             * @example towards
+             */
+            direction: string;
+            /**
+             * Format: int64
+             * @description The event it was in; `null` when none covers it.
+             * @example 512
+             */
+            event_id?: number | null;
+            first_seen_at: components["schemas"]["DateTimeWrapper"];
+            /** Format: int64 */
+            id: number;
+            /** @example car */
+            label: string;
+            /**
+             * Format: int32
+             * @example 3
+             */
+            monitor_id: number;
+            /** @description When it was last seen. */
+            occurred_at: components["schemas"]["DateTimeWrapper"];
+            /**
+             * @description Letters and digits only; `null` when unreadable.
+             * @example 1AB2CD
+             */
+            plate?: string | null;
+            /**
+             * Format: int32
+             * @description Width of the plate in the picture, in pixels. Under 50 is hard to read.
+             * @example 118
+             */
+            plate_px: number;
+            result: components["schemas"]["PlateResult"];
+            /**
+             * Format: int64
+             * @description The vehicle's number in the worker's tracker. The same number in the
+             *     same event is the same vehicle, in speeds and reviews too.
+             * @example 9
+             */
+            track_id?: number | null;
+            /**
+             * Format: int32
+             * @description Frames the plate was read in.
+             * @example 21
+             */
+            views: number;
+            /** @description It is on the reader's watch list. */
+            watchlisted: boolean;
+        };
+        /**
+         * @description How sure the reader is of a plate.
+         * @enum {string}
+         */
+        PlateResult: "confident" | "doubtful" | "unreadable";
         /** @description Power control capabilities */
         PowerCapabilities: {
             can_reboot: boolean;
@@ -4588,6 +4797,68 @@ export interface components {
         /** @enum {string} */
         ResourceType: "User" | "File" | "Session" | "Message" | "Monitor" | "Config" | "EventTag" | "EventSummary" | "Event" | "CronJob" | "Server";
         /**
+         * @description Who wrote a review.
+         * @enum {string}
+         */
+        ReviewKind: "description" | "review";
+        /**
+         * @description How much attention a review asks for.
+         * @enum {string}
+         */
+        ReviewRating: "normal" | "unusual" | "urgent";
+        /** @description What a vision model wrote about a picture or about what someone did. */
+        ReviewResponse: {
+            /**
+             * Format: int64
+             * @description The event it is about; `null` when none covers it.
+             * @example 512
+             */
+            event_id?: number | null;
+            /** Format: int64 */
+            id: number;
+            kind: components["schemas"]["ReviewKind"];
+            /**
+             * @description What was detected; empty when unknown.
+             * @example person
+             */
+            label: string;
+            /**
+             * @description What a review was made from: `single` or `montage` pictures, or
+             *     `narrative`, which sums up the reviews before it. Empty for a
+             *     description.
+             * @example montage
+             */
+            mode: string;
+            /** @example qwen3-vl-8b */
+            model: string;
+            /**
+             * Format: int32
+             * @example 3
+             */
+            monitor_id: number;
+            /** @description When the picture was taken, or for a narrative, when it was written. */
+            occurred_at: components["schemas"]["DateTimeWrapper"];
+            /**
+             * @description Empty when the worker didn't say.
+             * @example local
+             */
+            provider: string;
+            rating?: components["schemas"]["ReviewRating"] | null;
+            /**
+             * @description The model's text, which can repeat words that were in the picture. Show
+             *     it as plain text.
+             * @example A person walks to the front door carrying a parcel.
+             */
+            summary: string;
+            /**
+             * Format: int64
+             * @description The number of the person or vehicle in the worker's tracker; `null` for
+             *     a description, which is about the whole picture.
+             * @example 7
+             */
+            track_id?: number | null;
+        };
+        /**
          * @description One row of a role's per-monitor or per-group permissions. `target_id`
          *     is the monitor's or the group's id, as the route says.
          */
@@ -4658,6 +4929,23 @@ export interface components {
         };
         /** @example Deep */
         SchemeWrapper: string;
+        /** @description A count that doesn't answer the question as asked. */
+        SearchApproximateCount: {
+            /**
+             * Format: int64
+             * @description How many events match `understood` and the filters of the request.
+             */
+            count: number;
+            /**
+             * @description The words of the query it leaves out.
+             * @example [
+             *       "red"
+             *     ]
+             */
+            ignored: string[];
+            /** @description Whether older events that it would cover are still being indexed. */
+            indexing: boolean;
+        };
         /** @description One retrieved event in a search response — the verifiable ground truth. */
         SearchCitation: {
             /** Format: int64 */
@@ -4679,6 +4967,11 @@ export interface components {
             ts: number;
             /** @description API path to the full event. */
             url: string;
+        };
+        /** @description The 503 of the search endpoints: the usual error, and why search is off. */
+        SearchOffResponse: components["schemas"]["AppResponseError"] & {
+            /** @description Why event search is off, in plain words. */
+            reason: string;
         };
         /** @description Query parameters for `GET /api/v3/search`. */
         SearchQueryParams: {
@@ -4736,6 +5029,41 @@ export interface components {
              */
             count?: number | null;
             understood?: components["schemas"]["SearchUnderstood"] | null;
+        };
+        /** @description Response for `GET /api/v3/search/status`. */
+        SearchStatusResponse: {
+            /** @description Resolved vector backend: `mariadb` | `none`. */
+            backend: string;
+            /** @description Whether event search can be used. */
+            enabled: boolean;
+            /** @description Why it is off. Absent when it is on. */
+            reason?: string | null;
+        };
+        /** @description The filter the words of a query were read as. */
+        SearchUnderstood: {
+            /**
+             * @description The object classes looked for.
+             * @example [
+             *       "car"
+             *     ]
+             */
+            classes?: string[];
+            /**
+             * Format: int64
+             * @description The first second of the time range, epoch seconds. It is worked out in
+             *     the server's timezone.
+             */
+            from?: number | null;
+            /**
+             * @description The words, to show the user.
+             * @example cars, yesterday
+             */
+            text: string;
+            /**
+             * Format: int64
+             * @description The last second of the time range, epoch seconds.
+             */
+            to?: number | null;
         };
         ServerResponse: {
             /**
@@ -6301,6 +6629,77 @@ export interface components {
             system: string;
             username: string;
         };
+        /** @description A vehicle whose speed was measured. */
+        VehicleSpeedResponse: {
+            /**
+             * @description `forward` or `reverse` along the calibrated road.
+             * @example forward
+             */
+            direction: string;
+            /**
+             * Format: double
+             * @description How far it was followed.
+             * @example 18.2
+             */
+            distance_m: number;
+            /**
+             * Format: int64
+             * @description The event it was in; `null` when none covers it.
+             * @example 512
+             */
+            event_id?: number | null;
+            /**
+             * Format: int32
+             * @example 36
+             */
+            frames: number;
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: double
+             * @description Its average speed over the measuring zone.
+             * @example 47.3
+             */
+            kmh: number;
+            /** @example car */
+            label: string;
+            /**
+             * Format: double
+             * @example 4.5
+             */
+            length_m: number;
+            /**
+             * Format: double
+             * @description The limit set for the monitor at the time, if any.
+             * @example 40
+             */
+            limit_kmh?: number | null;
+            /**
+             * Format: double
+             * @description The error margin: the speed is `kmh` give or take this much. Show it
+             *     with the speed. It is a measurement, not legal evidence.
+             * @example 1.6
+             */
+            margin_kmh: number;
+            /**
+             * Format: int32
+             * @example 3
+             */
+            monitor_id: number;
+            occurred_at: components["schemas"]["DateTimeWrapper"];
+            /**
+             * @description Over the limit by more than the margin. `null` with no limit set.
+             * @example true
+             */
+            over_limit?: boolean | null;
+            /**
+             * Format: int64
+             * @description The vehicle's number in the worker's tracker. The same number in the
+             *     same event is the same vehicle, in plates and reviews too.
+             * @example 9
+             */
+            track_id?: number | null;
+        };
         VersionResponse: {
             /** @description API version */
             api_version: string;
@@ -6605,107 +7004,6 @@ export interface components {
             overload_frames: number;
             type: string;
             units: string;
-        };
-        /** @description The 503 of the search endpoints: the usual error, and why search is off. */
-        SearchOffResponse: components["schemas"]["AppResponseError"] & {
-            /** @description Why event search is off, in plain words. */
-            reason: string;
-        };
-        /** @description A count that doesn't answer the question as asked. */
-        SearchApproximateCount: {
-            /**
-             * Format: int64
-             * @description How many events match `understood` and the filters of the request.
-             */
-            count: number;
-            /**
-             * @description The words of the query it leaves out.
-             * @example [
-             *       "red"
-             *     ]
-             */
-            ignored: string[];
-            /** @description Whether older events that it would cover are still being indexed. */
-            indexing: boolean;
-        };
-        /** @description The filter the words of a query were read as. */
-        SearchUnderstood: {
-            /**
-             * @description The object classes looked for.
-             * @example [
-             *       "car"
-             *     ]
-             */
-            classes?: string[];
-            /**
-             * Format: int64
-             * @description The first second of the time range, epoch seconds. It is worked out in
-             *     the server's timezone.
-             */
-            from?: number | null;
-            /**
-             * @description The words, to show the user.
-             * @example cars, yesterday
-             */
-            text: string;
-            /**
-             * Format: int64
-             * @description The last second of the time range, epoch seconds.
-             */
-            to?: number | null;
-        };
-        /** @description How far the indexing of older events is. */
-        BackfillProgress: {
-            /**
-             * Format: int64
-             * @description Until then, how far back it has come: the start of an event, epoch
-             *     seconds.
-             */
-            back_to?: number | null;
-            /**
-             * @description Whether every event has been looked at since zm-api started. Only new
-             *     ones are looked for after that.
-             */
-            complete: boolean;
-            /**
-             * Format: int64
-             * @description How many of those are in the index.
-             */
-            indexed: number;
-            /** @description What it waits for, in the `waiting` state. */
-            problem?: string | null;
-            /**
-             * Format: int64
-             * @description How many could not be indexed since zm-api started. The log names them.
-             */
-            skipped: number;
-            /**
-             * Format: int64
-             * @description When indexing started, epoch seconds.
-             */
-            started_at?: number | null;
-            state: components["schemas"]["BackfillState"];
-            /**
-             * Format: int64
-             * @description Finished events that have text.
-             */
-            total: number;
-            /**
-             * Format: int64
-             * @description When this last changed, epoch seconds.
-             */
-            updated_at?: number | null;
-        };
-        /** @enum {string} */
-        BackfillState: "off" | "running" | "waiting" | "done";
-        /** @description Response for `GET /api/v3/search/status`. */
-        SearchStatusResponse: {
-            /** @description Resolved vector backend: `mariadb` | `none`. */
-            backend: string;
-            /** @description Whether event search can be used. */
-            enabled: boolean;
-            /** @description Why it is off. Absent when it is on. */
-            reason?: string | null;
         };
     };
     responses: never;
