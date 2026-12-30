@@ -61,6 +61,8 @@ const ANCHORS: Record<PageKey, Anchor> = {
   'events.tags': (p) => p.getByRole('textbox', { name: 'Name of tag e2e-person' }),
   // The seeded server has search off; search.spec.ts covers it switched on.
   'events.search': (p) => p.getByRole('heading', { name: 'Search is switched off' }),
+  // Older zm-api builds keep no findings and say so; results.spec.ts covers them filled in.
+  'events.results': (p) => p.getByRole('heading', { name: 'This server keeps no findings' }).or(p.getByRole('navigation', { name: 'Kind of finding' })),
   'events.export': (p) => p.getByTestId('export-events'),
   timeline: (p) => p.getByTestId('timeline-chart'),
   filters: (p) => p.getByRole('button', { name: /add condition/i }).first(),
@@ -112,7 +114,7 @@ const ANCHORS: Record<PageKey, Anchor> = {
 };
 
 /** Pages classic knowingly takes from modern: the list in `src/skins/registry.test.ts`. */
-const CLASSIC_BORROWS: PageKey[] = ['events.search'];
+const CLASSIC_BORROWS: PageKey[] = ['events.search', 'events.results'];
 
 // Nothing here writes to the stack, so its tests run side by side instead of
 // one after another on a single worker.
