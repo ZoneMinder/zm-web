@@ -17,6 +17,11 @@ silently doing nothing.
   looks, when it records and whether it is working, beside the live picture.
   The detection settings moved there from the monitor editor. Monitors on
   zmc are unchanged.
+- Search events in plain words, on a page of its own. Each result shows the
+  text that matched and plays the event from that moment, and "More like
+  this" finds similar events. The search and its filters stay in the address
+  bar. It shows in the menu only when event search is on in zm-api, which
+  needs MariaDB 11.8 or newer and zm-next's descriptions.
 
 ## [1.0.0-alpha.1] - 2026-12-28
 

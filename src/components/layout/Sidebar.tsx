@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  LayoutDashboard, Monitor, Video, LayoutGrid, Film, RefreshCcw, Settings, Shield, HardDrive, Users, UsersRound, ScrollText, Filter as FilterIcon, FileText, ShieldCheck, Power, KeyRound, Brain, LogOut, ChevronLeft, ChevronRight, X, List, Link2, Globe, BookOpen, LifeBuoy,
+  LayoutDashboard, Monitor, Video, LayoutGrid, Film, RefreshCcw, Settings, Shield, HardDrive, Users, UsersRound, ScrollText, Filter as FilterIcon, FileText, Search, ShieldCheck, Power, KeyRound, Brain, LogOut, ChevronLeft, ChevronRight, X, List, Link2, Globe, BookOpen, LifeBuoy,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuthStore } from '@/stores/auth';
@@ -17,6 +17,7 @@ import { useLogState, type LogState } from '@/features/logs/useLogState';
 import { useSystemMenu, type SystemMenuEntry } from '@/features/nav/useSystemMenu';
 import { isMenuReordered, menuLinks, orderAcrossGroups, orderByMenu } from '@/features/nav/menuOrder';
 import { HELP_LINKS, homeAboutOn } from '@/features/nav/helpLinks';
+import { useSearchStatus } from '@/features/search/useSearchStatus';
 import { useZmConfig, useZmConfigTable } from '@/features/config/useZmConfig';
 import { Button } from '@/components/common/Button';
 
@@ -60,7 +61,7 @@ interface NavSection {
  * an admin who hid Options. A hidden entry's page stays reachable by URL,
  * as in legacy.
  */
-function useNavSections(logState: LogState, entries: SystemMenuEntry[] | null, homeAbout: boolean): NavSection[] {
+function useNavSections(logState: LogState, entries: SystemMenuEntry[] | null, homeAbout: boolean, searchOn: boolean): NavSection[] {
   const { t } = useTranslation();
   // Legacy colours its Log item by `logState()`; here a small state mark,
   // since a green "nothing wrong" would be decoration (docs/DESIGN.md).
@@ -97,6 +98,7 @@ function useNavSections(logState: LogState, entries: SystemMenuEntry[] | null, h
       heading: t('Investigate'),
       items: [
         { label: t('Events'), icon: <Video size={16} />, path: '/events', menuKey: 'Events' },
+        ...(searchOn ? [{ label: t('Search'), icon: <Search size={16} />, path: '/events/search' }] : []),
         { label: t('Log'), icon: <ScrollText size={16} />, path: '/logs', menuKey: 'Log', ...logMark },
         { label: t('Reports'), icon: <FileText size={16} />, path: '/reports', menuKey: 'Reports' },
         { label: t('Audit'), icon: <ShieldCheck size={16} />, path: '/audit', menuKey: 'ReportEventAudit' },
@@ -188,7 +190,8 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   const logState = useLogState(canSeeNav(perms, '/logs'));
   const { entries } = useSystemMenu();
   const { data: configs } = useZmConfigTable();
-  const sections = useNavSections(logState, entries, homeAboutOn(configs));
+  const { data: search } = useSearchStatus();
+  const sections = useNavSections(logState, entries, homeAboutOn(configs), search?.on === true);
   const asideRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 

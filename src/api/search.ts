@@ -99,6 +99,10 @@ async function ask(
         { cause: error },
       );
     }
+    // A proxy in front of zm-api gave up waiting for a slow model.
+    if (error instanceof ApiClientError && (error.status === 408 || error.status === 504)) {
+      throw new Error(i18next.t('The search took too long, and the server closed the connection.'), { cause: error });
+    }
     throw error;
   }
 }

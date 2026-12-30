@@ -36,6 +36,7 @@ import {
   ChevronsRight,
   RefreshCw,
   ExternalLink,
+  Sparkles,
 } from 'lucide-react';
 
 import { AppShell } from '@/skins/AppShell';
@@ -51,6 +52,7 @@ import { EventEditForm } from '@/features/events/EventEditForm';
 import { ExportEventsModal } from '@/features/events/ExportEventsModal';
 import { GenerateVideoModal } from '@/features/events/GenerateVideoModal';
 import { maxScoreFrameParams } from '@/features/events/maxScoreLink';
+import { useSearchStatus } from '@/features/search/useSearchStatus';
 import { useEventFileCheck } from '@/features/events/useEventFileCheck';
 import {
   useCodecOptions, useRateOptions, useReplayModeOptions, useScaleOptions,
@@ -79,6 +81,7 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
   // Event stamps render through ZoneMinder's own patterns / server zone.
   const { formatDateTime, formatTime: formatClock } = useDateTimeFormat();
   const s = useEventDetailPage(eventId);
+  const searchOn = useSearchStatus().data?.on === true;
   // Pinch / trackpad-pinch / drag to inspect a detail in the frame.
   const { ref: zoomRef, style: zoomStyle, scale: zoomScale, zoomIn, zoomOut } =
     usePinchZoom<HTMLDivElement>(true, true, { memory: s.zoomMemory });
@@ -894,6 +897,21 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
                     <Film size={14} aria-hidden />
                     {t('Frames')}
                   </Link>
+
+                  {searchOn && (
+                    <Link
+                      to="/events/search"
+                      search={{ like: event.id }}
+                      className={clsx(
+                        'flex items-center justify-center gap-2 w-full px-3 py-1.5 rounded text-sm',
+                        'bg-surface border border-border-subtle',
+                        'text-fg hover:border-border hover:bg-surface-2 transition-colors'
+                      )}
+                    >
+                      <Sparkles size={14} aria-hidden />
+                      {t('More like this')}
+                    </Link>
+                  )}
 
                   {s.reviewSearch && (
                     <Link

@@ -48,6 +48,13 @@ describe('searchEvents', () => {
     expect(isBackendUnreachable(error)).toBe(false);
   });
 
+  it.each([408, 504])('says the search took too long when the connection was closed on it (%i)', async (status) => {
+    server.use(http.get('/api/v3/search', () => new HttpResponse('<html>', { status })));
+    const error = await searchEvents({ q: 'van' }).catch((e: unknown) => e);
+    expect(String(error)).toMatch(/took too long/);
+    expect(isBackendUnreachable(error)).toBe(false);
+  });
+
   it('stops asking when the caller gives up', async () => {
     const controller = new AbortController();
     controller.abort();
