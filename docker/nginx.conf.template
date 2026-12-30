@@ -52,6 +52,15 @@ server {
         proxy_pass ${ZM_API_URL};
     }
 
+    # A search here has a number plate or a name in its address. The access log
+    # and the error log would both keep it.
+    location ~ ^/api/v3/(plates|faces)$ {
+        access_log off;
+        error_log /var/log/nginx/error.log crit;
+        include /etc/nginx/zm/proxy.conf;
+        proxy_pass ${ZM_API_URL};
+    }
+
     location /api/ {
         include /etc/nginx/zm/proxy.conf;
         proxy_pass ${ZM_API_URL};

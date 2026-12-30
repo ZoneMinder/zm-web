@@ -66,6 +66,9 @@ make sure that layer also forwards WebSocket upgrades.
   and 1 h send/read timeouts.
 - `location ^~ /api/v3/live/` is the same plus `proxy_buffering off`, so HLS
   segments and signaling frames are forwarded as `zm-api` writes them.
+- `/api/v3/plates` and `/api/v3/faces` are left out of the logs. A search for a
+  number plate or a name is in the address of the request. If you use another
+  proxy, turn off its access log for these two paths, or for query strings.
 - `/assets/` gets `Cache-Control: public, max-age=31536000, immutable`;
   `/fonts/` one week; `index.html` `no-cache`; `config.js` `no-store`.
 - gzip for text, JS, JSON, SVG and HLS playlists.
