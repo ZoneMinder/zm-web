@@ -7,6 +7,7 @@ import type { FormLook } from '../schema/formLook';
 import { errorAt } from '../schema/pluginSchema';
 import { SettingsForm } from '../schema/SettingsForm';
 import { RunningDetectors } from '../RunningDetectors';
+import { WorkerNotice } from '../WorkerNotice';
 import { DetectionPicture } from './DetectionPicture';
 import { WorkingLine } from './WorkingLine';
 import type { DetectionPageState } from './useDetectionPage';
@@ -34,27 +35,30 @@ export function DetectionPage({ page, look }: { page: DetectionPageState; look: 
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-x-6 gap-y-4 items-start">
-      <div className="min-w-0 lg:sticky lg:top-0">
-        <DetectionPicture
-          monitor={monitor}
-          frame={page.frame}
-          zones={page.zones}
-          boxes={page.boxes}
-          canEdit={page.canEdit}
-          videoTry={page.videoTry}
-          onZoneClick={(zid) => {
-            if (page.canEdit) void navigate({ to: '/monitors/$monitorId/zones', params: { monitorId: String(monitor.id) }, search: { zid } });
-          }}
-        />
-        <WorkingLine page={page} />
+    <>
+      <WorkerNotice problems={page.problems} noModel={page.noModel} className="mb-4 rounded border" />
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-x-6 gap-y-4 items-start">
+        <div className="min-w-0 lg:sticky lg:top-0">
+          <DetectionPicture
+            monitor={monitor}
+            frame={page.frame}
+            zones={page.zones}
+            boxes={page.boxes}
+            canEdit={page.canEdit}
+            videoTry={page.videoTry}
+            onZoneClick={(zid) => {
+              if (page.canEdit) void navigate({ to: '/monitors/$monitorId/zones', params: { monitorId: String(monitor.id) }, search: { zid } });
+            }}
+          />
+          <WorkingLine page={page} />
+        </div>
+        <div className="min-w-0">
+          <Part title={t('Looks for')} look={look}><LooksFor page={page} look={look} /></Part>
+          <Part title={t('Looks in')} look={look}><LooksIn page={page} /></Part>
+          <Part title={t('Records')} look={look}><Records page={page} /></Part>
+        </div>
       </div>
-      <div className="min-w-0">
-        <Part title={t('Looks for')} look={look}><LooksFor page={page} look={look} /></Part>
-        <Part title={t('Looks in')} look={look}><LooksIn page={page} /></Part>
-        <Part title={t('Records')} look={look}><Records page={page} /></Part>
-      </div>
-    </div>
+    </>
   );
 }
 

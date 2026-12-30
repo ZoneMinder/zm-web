@@ -49,6 +49,8 @@ export interface ZmNextStatus {
   worker?: WorkerProcess | null;
   /** Absent until zm-api has read from the worker's socket. */
   live?: WorkerLiveStatus | null;
+  /** What the monitor goes without and what to do about it, for the operator to read. Absent on an older zm-api. */
+  problems?: string[];
 }
 
 export async function getZmNextStatus(monitorId: number): Promise<ZmNextStatus> {
@@ -100,6 +102,14 @@ export async function streamMonitorDetections(
   return apiEventStream(`/monitors/${monitorId}/detections`, signal, onEvent);
 }
 
+/** Why a detector that names no model finds nothing. */
+export interface NoModel {
+  /** For the operator to read. */
+  message: string;
+  /** Run on the server, it fetches a model. */
+  command?: string | null;
+}
+
 /** The processing stages a monitor's worker runs. */
 export interface MonitorPipeline {
   monitor_id: number;
@@ -110,6 +120,8 @@ export interface MonitorPipeline {
    * monitor's settings. Absent on a zm-api that only returns stored ones.
    */
   stored?: boolean;
+  /** Set when `graph` detects with the server's own model and that isn't installed. */
+  no_model?: NoModel | null;
 }
 
 export async function getMonitorPipeline(monitorId: number): Promise<MonitorPipeline> {
@@ -188,6 +200,8 @@ export interface DetectionModels {
   models: DetectionModel[];
   /** What a detector gets when nobody chose one, installed or not. Absent on an older zm-api. */
   default?: string;
+  /** Set when that one isn't installed. */
+  no_model?: NoModel | null;
 }
 
 export async function getZmNextModels(): Promise<DetectionModels> {

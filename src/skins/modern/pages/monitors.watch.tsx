@@ -45,6 +45,7 @@ import { ZonesOverlay } from '@/features/events/ZonesOverlay';
 import { DetectionOverlay } from '@/features/zmnext/DetectionOverlay';
 import { reportedFps, usesZmNext } from '@/features/zmnext/engine';
 import { useIgnoredZoneSettings } from '@/features/zmnext/usePipeline';
+import { MonitorWorkerNotice } from '@/features/zmnext/WorkerNotice';
 import { useActivityLog } from '@/features/activity/useActivityLog';
 import { usePerms } from '@/features/auth/usePerms';
 import { useWatchPrefsStore } from '@/stores/watchPrefs';
@@ -1107,6 +1108,9 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
             {alarm.error}
           </div>
         )}
+
+        {/* The editor covers this page and has its own. */}
+        {!editorOpen && <MonitorWorkerNotice monitor={monitor} className="shrink-0 border-b" />}
 
         {/* The stage and rail fill the region exactly; the events table
             follows below them, so the picture never ends below the fold and

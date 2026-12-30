@@ -27,6 +27,7 @@ import { useAvailableHeight } from '@/features/monitors/useStageFit';
 import { useWatchPage } from '@/features/monitors/useWatchPage';
 import { useWatchArrowKeys } from '@/features/monitors/useWatchArrowKeys';
 import { usesZmNext } from '@/features/zmnext/engine';
+import { MonitorWorkerNotice } from '@/features/zmnext/WorkerNotice';
 import { SCALE_VALUES } from '@/features/monitors/watchStage';
 import { useMonitorFilterRow } from '@/features/monitors/useMonitorFilterRow';
 import { useWatchCycle, watchCycleMonitors } from '@/features/cycle/useWatchCycle';
@@ -196,6 +197,9 @@ export default function ClassicMonitorWatchPage({ monitorId }: PagePropsMap['mon
         />
       )}
       <ClassicPage hidden={page.editorOpen}>
+        {/* Above the filters, which fill a phone's first screen. */}
+        {!page.editorOpen && <MonitorWorkerNotice monitor={monitor} className="mb-2 rounded-sm border" />}
+
         {/* Legacy `#mfbflip` + `#mfbpanel`: the shared monitor filter bar,
             open unless the operator folded it away. */}
         <div className="flex items-start gap-2 mb-2">

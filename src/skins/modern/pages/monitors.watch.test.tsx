@@ -1396,6 +1396,30 @@ describe('modern Watch page — zm-next worker', () => {
     expect(worker.getByText('5')).toBeInTheDocument();
   });
 
+  it('shows above the picture what zm-api says is wrong, on one event stream', async () => {
+    db.monitors[0] = makeMonitor({ id: 1, name: 'Front Door', capture_engine: 'zm-next' });
+    const asked = serveWorker({ ...running, problems: ['Nothing is recorded, because the privacy zone "Yard" can\'t be placed.'] });
+    server.use(http.get('/api/v3/monitors/:id/pipeline', () => HttpResponse.json({
+      monitor_id: 1, stored: false, graph: { plugins: [] }, no_model: { message: 'No detection model is installed.', command: 'fetch me' },
+    })));
+    renderRoute('/monitors/1');
+    const alert = await screen.findByRole('alert', {}, { timeout: 5_000 });
+    expect(alert).toHaveTextContent('Nothing is recorded, because the privacy zone "Yard" can\'t be placed.');
+    await waitFor(() => expect(alert).toHaveTextContent('No detection model is installed.'));
+    expect(screen.getByText('fetch me')).toBeVisible();
+    await panel();
+    expect(asked.filter((path) => path.endsWith('/events'))).toHaveLength(1);
+    expect(asked.filter((path) => path.endsWith('/zmnext'))).toHaveLength(1);
+  });
+
+  it('shows no alert for a zm-api that names no problems', async () => {
+    db.monitors[0] = makeMonitor({ id: 1, name: 'Front Door', capture_engine: 'zm-next' });
+    serveWorker(running);
+    renderRoute('/monitors/1');
+    await (await panel()).findByText('Running');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('offers a retry when the status cannot be read', async () => {
     db.monitors[0] = makeMonitor({ id: 1, name: 'Front Door', capture_engine: 'zm-next' });
     serveWorker(running);

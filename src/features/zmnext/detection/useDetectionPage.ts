@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useBlocker } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { getEvents } from '@/api/events';
@@ -13,6 +13,7 @@ import { useAuthStore } from '@/stores/auth';
 import { usesZmNext } from '../engine';
 import { useDetectionSettings } from '../useDetectionSettings';
 import { useLiveDetections } from '../useLiveDetections';
+import { usePipeline } from '../usePipeline';
 import { useZmNextStatus } from '../useZmNextStatus';
 import { workingState } from './workingState';
 import { zoneRoles } from './zoneRoles';
@@ -24,6 +25,7 @@ const NO_FRAME = { width: 0, height: 0 };
 export function useDetectionPage(monitorId: number) {
   const { t } = useTranslation();
   const toast = useToast();
+  const qc = useQueryClient();
   const { can } = usePerms();
   const canEdit = can('monitors', 'Edit');
 
@@ -33,6 +35,8 @@ export function useDetectionPage(monitorId: number) {
 
   const detection = useDetectionSettings(onZmNext ? monitorId : null);
   const status = useZmNextStatus(monitor);
+  const pipelineQ = usePipeline(detection.stored ? monitor : undefined);
+  const noModel = detection.stored ? pipelineQ.data?.no_model : detection.noModel;
   const zonesQ = useQuery({
     queryKey: ['zones', monitorId],
     queryFn: () => listZonesForMonitor(monitorId, { page: 1, page_size: 100 }),
@@ -48,7 +52,7 @@ export function useDetectionPage(monitorId: number) {
   const last = lastEventQ.data?.items[0];
   const started = toDate(last?.start_date_time);
 
-  const working = monitor ? workingState(monitor, status.health, { failed: status.isError, stored: detection.stored }) : null;
+  const working = monitor ? workingState(monitor, status.health, { failed: status.isError, stored: detection.stored, noModel: noModel != null }) : null;
   const detecting = onZmNext && working != null && working.kind !== 'captureOff' && working.kind !== 'analysisOff';
   const boxes = useLiveDetections(monitorId, detecting);
 
@@ -80,6 +84,9 @@ export function useDetectionPage(monitorId: number) {
       if (onZmNext) {
         status.refetch();
         detection.refetch();
+        // Somebody may just have fetched one.
+        void qc.invalidateQueries({ queryKey: ['zmnext-models'] });
+        void qc.invalidateQueries({ queryKey: ['zmnext-pipeline', monitorId] });
       }
     },
     frame: monitor ? zoneViewDimensions(monitor) : NO_FRAME,
@@ -90,6 +97,8 @@ export function useDetectionPage(monitorId: number) {
     roles: zonesQ.data ? zoneRoles(zones) : null,
     zonesFailed: zonesQ.isError,
     detection,
+    problems: status.health?.problems ?? [],
+    noModel,
     working,
     boxes,
     /** The newest event, and how long before the last look it began. */

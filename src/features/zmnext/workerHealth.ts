@@ -18,6 +18,8 @@ export interface WorkerHealth {
   streams: Array<StreamHealth & { id: string }>;
   /** Parts the worker is running without. */
   degraded: Array<{ component: string; effect: string }>;
+  /** What zm-api says is wrong, in its words. The worker can be running all the same. */
+  problems: string[];
   restarts: number;
   version: string | null;
 }
@@ -59,6 +61,7 @@ export function workerHealth(status: ZmNextStatus): WorkerHealth {
     reason: status.worker?.failure_reason ?? (state === 'failed' ? live?.reason : null) ?? null,
     streams: Object.entries(live?.streams ?? {}).map(([id, stream]) => ({ ...stream, id })),
     degraded: Object.entries(live?.degraded ?? {}).map(([component, effect]) => ({ component, effect })),
+    problems: status.problems ?? [],
     restarts: status.worker?.restart_count ?? 0,
     version: status.live?.zm_next_version ?? null,
   };

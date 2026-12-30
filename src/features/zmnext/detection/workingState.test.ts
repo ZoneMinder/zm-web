@@ -3,7 +3,7 @@ import type { WorkerHealth } from '../workerHealth';
 import { workingState } from './workingState';
 
 const health = (over: Partial<WorkerHealth> = {}): WorkerHealth =>
-  ({ state: 'running', reason: null, streams: [], degraded: [], restarts: 0, version: null, ...over });
+  ({ state: 'running', reason: null, streams: [], degraded: [], problems: [], restarts: 0, version: null, ...over });
 const on = { capturing: 'Always', analysing: 'Always' } as const;
 const known = { failed: false, stored: false };
 const badStream = { id: '0', state: 'auth_failed', since_ms: 0 };
@@ -23,6 +23,9 @@ describe('workingState', () => {
     ['a camera that fails beats a part that is missing', on, health({ streams: [badStream], degraded: [badPart] }), known, 'camera'],
     ['a stream that recovered', on, health({ streams: [{ ...badStream, state: 'streaming' }] }), known, 'ok'],
     ['a part missing', on, health({ degraded: [badPart] }), known, 'degraded'],
+    ['something zm-api says is wrong', on, health({ problems: ['The GPU failed.'] }), known, 'problem'],
+    ['no model to detect with', on, health(), { ...known, noModel: true }, 'problem'],
+    ['a camera that fails beats what zm-api says', on, health({ streams: [badStream], problems: ['The GPU failed.'] }), known, 'camera'],
     ['all well', on, health(), known, 'ok'],
   ] as const)('%s', (_name, monitor, h, flags, kind) => {
     expect(workingState(monitor, h, flags).kind).toBe(kind);

@@ -20,6 +20,7 @@ import { useMonitorEditor, type MonitorEditorSeed, type MonitorEditorState } fro
 import { usesZmNext } from '@/features/zmnext/engine';
 import { DetectionSummary } from '@/features/zmnext/detection/DetectionSummary';
 import { ZMNEXT_IGNORED_FIELDS } from '@/features/zmnext/ignoredSettings';
+import { MonitorWorkerNotice } from '@/features/zmnext/WorkerNotice';
 import type { Monitor } from '@/types';
 import { ClassicButton, ClassicIconButton } from '../Button';
 import { ClassicHeader, ClassicPage } from '../Page';
@@ -202,6 +203,8 @@ function ClassicMonitorEditorBody({
               {t("This monitor runs on zm-next. Settings it doesn't use are hidden and keep their saved values.")}
             </p>
           )}
+
+          {monitor && <MonitorWorkerNotice monitor={monitor} className="mb-2 rounded-sm border" />}
 
           {ed.activeTabDef.panel === 'actions' ? (
             <ClassicMonitorActions actions={ed.actions} />

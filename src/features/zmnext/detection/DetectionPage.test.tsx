@@ -43,9 +43,11 @@ let described: boolean;
 /** Every question about zm-next, and every write. */
 let calls: unknown[];
 let zones: ReturnType<typeof makeZone>[];
-let status: { supervised: boolean; worker: object | null; live: object | null } | null;
+let status: { supervised: boolean; worker: object | null; live: object | null; problems?: string[] } | null;
 /** What `/zmnext/models` answers. The first is from a zm-api that says no licences and no default. */
-let models: { models: object[]; default?: string };
+let models: { models: object[]; default?: string; no_model?: object | null };
+/** The same for the pipeline. */
+let pipelineNoModel: object | undefined;
 let events: ReturnType<typeof makeEvent>[];
 
 /** The detector in the pipeline. */
@@ -69,6 +71,7 @@ beforeEach(() => {
   models = { models: [
     { name: 'yolo26n.onnx', class_names: ['person', 'bicycle', 'car'] }, { name: 'plates.onnx', class_names: ['plate'], input_size: 320 },
   ] };
+  pipelineNoModel = undefined;
   ownGraph = { model_path: '/m/yolo26n.onnx', hw: 'auto', input_size: 640, conf_threshold: 0.35 };
   defaults = DEFAULTS;
   const gone = () => HttpResponse.json({ error: 'no' }, { status: 404 });
@@ -81,7 +84,7 @@ beforeEach(() => {
     http.get('/api/v3/monitors/:id/pipeline', () => {
       calls.push('pipeline');
       return HttpResponse.json({
-        monitor_id: 1, version: 1, stored: !stored.in_use,
+        monitor_id: 1, version: 1, stored: !stored.in_use, no_model: pipelineNoModel,
         graph: { plugins: [{ id: 'detect', kind: 'decode_detect', cfg: ownGraph }] },
       });
     }),
@@ -462,12 +465,15 @@ describe('whether it works', () => {
   });
 });
 
+const PROBLEM = 'Nothing is recorded or detected, because the privacy zone "Neighbour" can\'t be placed: its points can\'t be read. Draw it again.';
+const NO_MODEL = { message: 'No detection model is installed (yolox_s.onnx). To fetch one, run the command on the server.', command: 'fetch_detectors.sh /models yolox_s' };
 /** A zm-api that says what each model is. */
 function withLicenses() {
   defaults = { ...DEFAULTS, model_path: 'yolox_s.onnx', conf_threshold: 0.25 };
   const names = ['person', 'bicycle', 'car'];
   models = {
     default: 'yolox_s.onnx',
+    no_model: null,
     models: [
       { name: 'yolox_s.onnx', class_names: names, input_size: 640, license: 'Apache-2.0', settings: { input_size: 640, conf_threshold: 0.25, model_format: 'yolox' } },
       { name: 'd_fine_s.onnx', class_names: names, input_size: 640, license: 'Apache-2.0', settings: { input_size: 640, conf_threshold: 0.5, model_format: 'd_fine' } },
@@ -478,10 +484,34 @@ function withLicenses() {
 }
 const AGPL = /AGPL-3.0 sets conditions/;
 
-describe.each(SKINS)('which model it uses, %s', (skin) => {
+describe.each(SKINS)('why it detects nothing, %s', (skin) => {
+  it('shows what zm-api says is wrong, and does not claim to work', async () => {
+    status!.problems = [PROBLEM, 'The GPU can\'t be used for this camera.'];
+    open({}, { skin });
+    const alert = await screen.findByRole('alert', {}, { timeout: 5_000 });
+    expect(alert).toHaveTextContent(PROBLEM);
+    expect(alert).toHaveTextContent('The GPU can\'t be used for this camera.');
+    await waitFor(async () => expect(await working()).toHaveTextContent('Running, with the problem shown on this page.'));
+  });
+
+  it('says that no model is installed, with the command that fetches one', async () => {
+    withLicenses();
+    models.models.shift();
+    models.no_model = NO_MODEL;
+    open({}, { skin });
+    expect(await screen.findByRole('alert', {}, { timeout: 5_000 })).toHaveTextContent(NO_MODEL.message);
+    expect(screen.getByText(NO_MODEL.command)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+    await waitFor(async () => expect(await working()).toHaveTextContent('Running, with the problem shown on this page.'));
+    // Another model needs no download.
+    await userEvent.selectOptions((await looksFor()).getByLabelText('Model'), 'd_fine_s.onnx');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('takes no typed model name where none is installed', async () => {
     withLicenses();
     models.models = [];
+    models.no_model = NO_MODEL;
     open({}, { skin });
     const model = await (await looksFor()).findByRole('combobox', { name: 'Model' });
     expect(within(model).getAllByRole('option').map((o) => o.textContent)).toEqual(['Default (yolox_s.onnx)']);
@@ -552,6 +582,19 @@ describe('a model', () => {
   });
 });
 
+it.each([['its own settings', true], ['a stored pipeline', false]])('looks again for the model on Refresh, with %s', async (_name, inUse) => {
+  withLicenses();
+  stored.in_use = inUse;
+  models.no_model = NO_MODEL;
+  pipelineNoModel = NO_MODEL;
+  open({}, { skin: 'classic' });
+  await screen.findByRole('alert', {}, { timeout: 5_000 });
+  models.no_model = null;
+  pipelineNoModel = undefined;
+  await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+  await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+});
+
 describe('a stored pipeline', () => {
   it('names the default model it runs and the license', async () => {
     withLicenses();
@@ -568,5 +611,22 @@ describe('a stored pipeline', () => {
     stored.in_use = false;
     open();
     expect(await (await looksFor()).findByText(AGPL)).toBeInTheDocument();
+  });
+
+  it('says that its model is not installed', async () => {
+    withLicenses();
+    stored.in_use = false;
+    pipelineNoModel = NO_MODEL;
+    open();
+    expect(await screen.findByRole('alert', {}, { timeout: 5_000 })).toHaveTextContent(NO_MODEL.message);
+  });
+
+  it('with a model of its own does not need the server\'s', async () => {
+    withLicenses();
+    models.no_model = NO_MODEL;
+    stored.in_use = false;
+    open();
+    await (await looksFor()).findByText('License: AGPL-3.0');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

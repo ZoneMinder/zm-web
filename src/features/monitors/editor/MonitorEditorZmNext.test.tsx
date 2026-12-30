@@ -99,6 +99,13 @@ describe('MonitorEditor and zm-next', () => {
     expect(editor.queryByText('Max FPS')).not.toBeInTheDocument();
   });
 
+  it('shows what zm-api says is wrong, once', async () => {
+    server.use(http.get('/api/v3/monitors/:id/zmnext', () => HttpResponse.json({ monitor_id: 1, supervised: true, problems: ['The GPU failed.'] })));
+    const editor = await openEditor({ capture_engine: 'zm-next' });
+    expect(await editor.findByRole('alert')).toHaveTextContent('The GPU failed.');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+  });
+
   it('shows what it detects with on a zm-api that takes no settings', async () => {
     const editor = await openEditor({ capture_engine: 'zm-next', analysing: 'Always' });
     await openTab(editor, 'Analysis');

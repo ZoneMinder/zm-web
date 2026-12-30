@@ -39,6 +39,11 @@ silently doing nothing.
   The page shows the progress, plays, downloads and deletes copies, and says
   when each one expires. It needs a zm-api with redaction and zm-next on the
   server, and the link stays hidden without the first.
+- A monitor on zm-next says why it records or detects nothing. Its watch page,
+  its Detection page and its editor show what zm-api found, such as a privacy
+  zone that can't be placed or a GPU that failed. When no detection model is
+  installed, they show the command that fetches one, ready to copy. It needs a
+  zm-api that reports problems.
 - The Detection page names the model a camera uses when nobody chose one, shows
   each model's license, and warns that AGPL-3.0 has conditions to check. The
   default confidence follows the chosen model. A confidence you set yourself

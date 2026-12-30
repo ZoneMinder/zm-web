@@ -45,7 +45,7 @@ export function useDetectionSettings(monitorId: number | null) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const enabled = monitorId != null;
-  const { plugins, models, defaultModel, loading } = usePlugins(enabled);
+  const { plugins, models, defaultModel, noModel, loading } = usePlugins(enabled);
   const schema = useMemo(() => {
     const s = plugins.find((p) => p.kind === DETECTOR)?.schema;
     return isRecord(s) && isRecord(s.properties) ? (s as SettingSchema) : null;
@@ -82,6 +82,8 @@ export function useDetectionSettings(monitorId: number | null) {
       inherited: defaultsFor(value, saved, q.data.defaults ?? q.data.effective ?? NOTHING, models),
       errors,
     } : null,
+    /** Set when these settings leave the model to the server and it has none. */
+    noModel: value.model_path == null ? noModel : null,
     loading: loading || (schema != null && q.isLoading),
     /** They exist, and could not be read. */
     failed: q.isError,

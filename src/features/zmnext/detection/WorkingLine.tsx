@@ -36,9 +36,11 @@ function say(working: Working, boxes: DetectionBoxes, t: TFunction): string {
       reason: [streamStateText(t, working.stream.state), working.stream.error].filter(Boolean).join('. '),
     });
     case 'degraded': return effectText(t, working.part.effect, working.part.component);
+    case 'problem':
     case 'ok': {
       const things = inView(boxes, t);
       if (things) return t('Working. Sees: {{things}}', { things });
+      if (working.kind === 'problem') return t('Running, with the problem shown on this page.');
       return boxes.refused ? t('Working.') : t('Working. Nothing in view.');
     }
   }

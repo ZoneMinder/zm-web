@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getZmNextStatus, streamMonitorEvents, type WorkerLiveStatus, type ZmNextStatus } from '@/api/zmnext';
 import { useEventStream } from '@/hooks/useEventStream';
 import type { ServerSentEvent } from '@/api/client';
@@ -11,6 +11,21 @@ import { workerHealth, type WorkerHealth } from './workerHealth';
 export const ZMNEXT_STATUS_POLL_MS = 30_000;
 /** A failing camera sends several changes at once; one read covers them. */
 const REFETCH_DELAY_MS = 500;
+
+const statusQuery = (monitor: Monitor | undefined) => queryOptions({
+  queryKey: ['zmnext', monitor?.id ?? 0],
+  queryFn: () => getZmNextStatus(monitor!.id),
+  enabled: usesZmNext(monitor),
+  refetchInterval: ZMNEXT_STATUS_POLL_MS,
+});
+
+const NO_PROBLEMS: string[] = [];
+
+/** What zm-api says is wrong with a monitor. It polls, and opens no stream of its own beside {@link useZmNextStatus}. */
+export function useZmNextProblems(monitor: Monitor): string[] {
+  const { data } = useQuery(statusQuery(monitor));
+  return (usesZmNext(monitor) && data?.problems) || NO_PROBLEMS;
+}
 
 export interface ZmNextStatusState {
   /** The monitor runs on zm-next. False means: show nothing. */
@@ -29,12 +44,7 @@ export function useZmNextStatus(monitor: Monitor | undefined): ZmNextStatusState
   const active = usesZmNext(monitor);
   const id = monitor?.id ?? 0;
   const qc = useQueryClient();
-  const q = useQuery({
-    queryKey: ['zmnext', id],
-    queryFn: () => getZmNextStatus(id),
-    enabled: active,
-    refetchInterval: ZMNEXT_STATUS_POLL_MS,
-  });
+  const q = useQuery(statusQuery(monitor));
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
