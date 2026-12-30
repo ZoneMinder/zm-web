@@ -197,6 +197,10 @@ function sentence(t: TFunction, entry: ActivityEntry): Sentence {
     case 'monitor.create_link': return [t('{{who}} made a share link to {{object}}', n), t('{{who}} tried to make a share link to {{object}}', n)];
     case 'event.create_video': return [t('{{who}} made a video of {{object}}', n), t('{{who}} tried to make a video of {{object}}', n)];
     case 'event.delete_video': return [t('{{who}} deleted a video of {{object}}', n), t('{{who}} tried to delete a video of {{object}}', n)];
+    case 'event.redact': return [t('{{who}} asked for a redacted copy of {{object}}', n), t('{{who}} tried to get a redacted copy of {{object}}', n)];
+    // The server can't tell playing from saving, or a copy from a preview.
+    case 'event.download_redacted': return [t('{{who}} watched or downloaded a redacted copy of {{object}}', n), t('{{who}} tried to watch or download a redacted copy of {{object}}', n)];
+    case 'event.delete_redacted': return [t('{{who}} cancelled or deleted a redacted copy of {{object}}', n), t('{{who}} tried to cancel or delete a redacted copy of {{object}}', n)];
     case 'event.expire': {
       const events = count('events');
       return [
@@ -331,6 +335,9 @@ export function actionOptions(t: TFunction): [string, string][] {
     ['event.export', t('Events exported')],
     ['event.download', t('Videos downloaded')],
     ['event.create_link', t('Share links to events')],
+    ['event.redact', t('Redacted copies asked for')],
+    ['event.download_redacted', t('Redacted copies watched or downloaded')],
+    ['event.delete_redacted', t('Redacted copies cancelled or deleted')],
     ['user', t('Users')],
     ['role', t('Roles')],
     ['group', t('Groups')],

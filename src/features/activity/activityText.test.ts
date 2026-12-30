@@ -77,6 +77,10 @@ describe('describeEntry: other actions', () => {
   it.each<[string, Partial<ActivityEntry>, string]>([
     ['export', { action: 'event.export', object_kind: 'event', object_id: null, object_name: null, details: { event_ids: [101, 102] } }, 'admin exported 2 events'],
     ['link', { action: 'event.create_link', object_kind: 'event', object_id: '101', object_name: 'Event-101' }, 'admin made a share link to event 101'],
+    ['redacted copy', { action: 'event.redact', object_kind: 'event', object_id: '101', object_name: 'Event-101' }, 'admin asked for a redacted copy of event 101'],
+    ['redacted copy, refused', { action: 'event.redact', object_kind: 'event', object_id: '101', object_name: 'Event-101', result: 'denied' }, 'admin tried to get a redacted copy of event 101'],
+    ['redacted copy, opened', { action: 'event.download_redacted', object_kind: 'event', object_id: '101', object_name: 'Event-101' }, 'admin watched or downloaded a redacted copy of event 101'],
+    ['redacted copy, deleted', { action: 'event.delete_redacted', object_kind: 'event', object_id: '101', object_name: 'Event-101' }, 'admin cancelled or deleted a redacted copy of event 101'],
     ['camera', { action: 'ptz.zoom' }, 'admin used the camera controls of Driveway'],
     ['daemon', { actor: 'service', user_id: null, user_name: 'zmdc', action: 'daemon.restart', object_kind: 'daemon', object_id: 'zmstats.pl', object_name: null }, 'ZoneMinder (zmdc) restarted zmstats.pl'],
     ['retention', { actor: 'service', user_id: null, user_name: 'retention', action: 'event.expire', object_kind: 'event', object_id: null, object_name: null, details: { events: 1 } }, 'ZoneMinder (retention) removed 1 old event'],
