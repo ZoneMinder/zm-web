@@ -314,6 +314,14 @@ const CALLS: Record<string, Record<string, Call>> = {
     getZmNextModels: { args: [] },
     streamMonitorDetections: { args: [1, new AbortController().signal, () => {}] },
   },
+  vision: {
+    getVisionSettings: { args: [] },
+    saveVisionSettings: { args: [{ provider: 'openai', model: 'm', server_url: null, allow_data_collection: false, api_key: 'k' }] },
+    removeVisionSettings: { args: [] },
+    testVisionSettings: { args: [{ provider: 'local', model: 'm', server_url: null, allow_data_collection: false }] },
+    getMonitorVision: { args: [1] },
+    saveMonitorVision: { args: [1, { describe_events: true, review_events: false }] },
+  },
   monitorsPermissions: {
     listMonitorsPermissions: { args: [] },
     getMonitorPermission: { args: [1] },

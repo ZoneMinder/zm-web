@@ -40,6 +40,11 @@ export interface WorkerProcess extends DaemonStatus {
   failure_reason?: string | null;
 }
 
+export interface ZmNextProblem {
+  text: string;
+  stops_recording: boolean;
+}
+
 export interface ZmNextStatus {
   monitor_id: number;
   use_zmnext: boolean;
@@ -51,6 +56,8 @@ export interface ZmNextStatus {
   live?: WorkerLiveStatus | null;
   /** What the monitor goes without and what to do about it, for the operator to read. Absent on an older zm-api. */
   problems?: string[];
+  /** The same, with what each one stops. Absent on an older zm-api. */
+  problem_details?: ZmNextProblem[];
 }
 
 export async function getZmNextStatus(monitorId: number): Promise<ZmNextStatus> {
