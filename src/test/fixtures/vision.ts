@@ -14,6 +14,8 @@ export const visionSettings = (over: Partial<VisionSettings> = {}): VisionSettin
   has_key: false,
   pictures_leave_network: null,
   problems: [],
+  cameras_on: 0,
+  cameras_on_hidden: 0,
   providers: [
     { name: 'local', label: 'Local server', needs_key: false, needs_address: false, default_address: 'http://localhost:8080/v1/chat/completions', pictures_leave_network: null },
     company('openai', 'OpenAI'),

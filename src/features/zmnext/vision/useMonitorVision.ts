@@ -18,14 +18,15 @@ export function useMonitorVision(monitorId: number | null) {
     describe_events: draft.describe_events ?? saved?.describe_events ?? false,
     review_events: draft.review_events ?? saved?.review_events ?? false,
   };
-  const providers = useVisionProvider(saved?.provider != null).data?.providers;
+  const settings = useVisionProvider(saved?.provider != null).data;
 
   return {
     /** Undefined on a zm-api that can't do this, and until it answers. */
     saved,
     value,
     /** Undefined for a user who may not see the providers. */
-    provider: providers?.find((p) => p.name === saved?.provider),
+    provider: settings?.providers.find((p) => p.name === saved?.provider),
+    address: settings?.server_url,
     changed: saved != null && (value.describe_events !== saved.describe_events || value.review_events !== saved.review_events),
     change: (switches: Partial<MonitorVisionSwitches>) => setDraft({ ...draft, ...switches }),
     reset: () => setDraft({}),

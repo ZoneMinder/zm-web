@@ -4,7 +4,7 @@ import { useBlocker } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ApiClientError } from '@/api/client';
 import {
-  removeVisionSettings, saveVisionSettings, testVisionSettings,
+  getVisionSettings, removeVisionSettings, saveVisionSettings, testVisionSettings,
   type VisionSettings, type VisionUpdate,
 } from '@/api/vision';
 import { useToast } from '@/components/common/toastStore';
@@ -20,6 +20,23 @@ interface Draft {
   allowDataCollection: boolean;
   /** Undefined: untouched. Null: remove the stored key. */
   key: string | null | undefined;
+}
+
+/** A change to confirm: cameras that are on already would follow it at once. */
+interface Asking {
+  update: VisionUpdate;
+  cameras: number;
+  /** How many of them this user may not see. */
+  hidden: number;
+}
+
+/** The server in an address, without the rest of it. */
+function hostOf(address: string): string {
+  try {
+    return new URL(address).host || address;
+  } catch {
+    return address;
+  }
 }
 
 const NO_ERRORS: SettingErrors = {};
@@ -44,6 +61,7 @@ export function useVisionSettingsPage() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<SettingErrors>(NO_ERRORS);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [asking, setAsking] = useState<Asking | null>(null);
   const original = draftOf(saved);
   const value = draft ?? original;
   const address = value.address.trim();
@@ -54,6 +72,7 @@ export function useVisionSettingsPage() {
   const keyState: 'kept' | 'removed' | 'enter' = !saved?.has_key || !sameTarget || typeof value.key === 'string'
     ? 'enter'
     : value.key === null ? 'removed' : 'kept';
+  const leave = (sameTarget ? saved.pictures_leave_network : provider?.pictures_leave_network) ?? null;
   const changed = draft != null && (
     (['provider', 'model', 'address', 'allowDataCollection'] as const).some((k) => value[k] !== original[k])
     || value.key === null || Boolean(value.key)
@@ -74,6 +93,16 @@ export function useVisionSettingsPage() {
     mutationFn: saveVisionSettings,
     onSuccess: (now) => { settled(now); toast.success(t('Settings saved.')); },
     onError: (e) => { refused(e); toast.apiError(e); },
+    onSettled: () => setAsking(null),
+  });
+  // Counted again at that moment: somebody may have switched one on since this page was opened.
+  const count = useMutation({
+    mutationFn: async (update: VisionUpdate) => {
+      const now = await qc.fetchQuery({ queryKey: VISION_KEY, queryFn: getVisionSettings });
+      return { update, cameras: now.cameras_on + now.cameras_on_hidden, hidden: now.cameras_on_hidden };
+    },
+    onSuccess: (found) => { if (found.cameras > 0) setAsking(found); else save.mutate(found.update); },
+    onError: toast.apiError,
   });
   const remove = useMutation({
     mutationFn: removeVisionSettings,
@@ -135,7 +164,7 @@ export function useVisionSettingsPage() {
     /** The stored key was for another provider or address. */
     keyLost: saved?.has_key === true && !sameTarget,
     /** Null when the address decides, and zm-api hasn't judged this one. */
-    leave: sameTarget ? saved.pictures_leave_network : provider?.pictures_leave_network ?? null,
+    leave,
     changed,
     change: (fields: Partial<Draft>) => {
       const next = { ...value, ...fields };
@@ -149,7 +178,19 @@ export function useVisionSettingsPage() {
       if (!test.isPending) test.reset();
     },
     reset: () => { setDraft(null); setErrors(NO_ERRORS); test.reset(); },
-    save: () => { const update = checked(); if (update) save.mutate(update); },
+    save: () => {
+      const update = checked();
+      if (!update) return;
+      // Another model at the same place gets the same pictures.
+      if (sameTarget) save.mutate(update);
+      else count.mutate(update);
+    },
+    asking,
+    /** Who gets the pictures: the provider by name, or the server an address points at. */
+    place: address || leave === null ? hostOf(address || provider?.default_address || '') : provider?.label ?? '',
+    confirm: () => { if (asking) save.mutate(asking.update); },
+    cancel: () => setAsking(null),
+    saving: save.isPending,
     test: () => { const update = checked(); if (update) test.mutate(update); },
     testing: test.isPending,
     result: test.data,
@@ -158,7 +199,7 @@ export function useVisionSettingsPage() {
     setConfirmRemove,
     remove: () => remove.mutate(),
     removing: remove.isPending,
-    busy: save.isPending || remove.isPending || test.isPending,
+    busy: count.isPending || save.isPending || remove.isPending || test.isPending,
   };
 }
 

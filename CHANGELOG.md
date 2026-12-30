@@ -53,7 +53,8 @@ silently doing nothing.
   address and key. A test button shows what the provider answers. Each camera
   has two switches on its Detection page, off until you turn them on: describe
   events, and take a second look at events. When pictures leave your network,
-  both pages say so beside the choice. It needs a newer zm-api and stays hidden
+  both pages say so beside the choice, and a change that sends more cameras'
+  pictures somewhere else asks first. It needs a newer zm-api and stays hidden
   without one.
 - A problem that stops a zm-next monitor recording shows in red, above the
   others. Older zm-api versions don't say which those are, and all stay amber.

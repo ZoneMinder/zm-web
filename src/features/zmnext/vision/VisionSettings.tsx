@@ -34,6 +34,16 @@ function testErrorText(t: TFunction, error: NonNullable<VisionTestResult['error'
   }
 }
 
+/** What saving does to the cameras that are switched on already. */
+function whatFollows(t: TFunction, { asking, place, leave }: VisionSettingsPageState): string {
+  if (!asking) return '';
+  return [
+    t('{{count}} camera will start sending pictures to {{place}}.', { count: asking.cameras, place }),
+    leave ? t('The pictures leave your network.') : t('If that is not on your network, the pictures leave it.'),
+    asking.hidden > 0 && t('That includes {{count}} camera you cannot see.', { count: asking.hidden }),
+  ].filter(Boolean).join(' ');
+}
+
 interface RowProps {
   look: FormLook;
   id: string;
@@ -96,7 +106,7 @@ export function VisionSettings({ page, look }: { page: VisionSettingsPageState; 
               {saved.providers.map((p) => <option key={p.name} value={p.name}>{providerLabel(t, p)}</option>)}
             </select>
             {value.provider && (
-              <PicturesNote id={`${id}-note`} leave={page.leave} provider={provider} name={value.provider} className="mt-2" />
+              <PicturesNote id={`${id}-note`} leave={page.leave} provider={provider} name={value.provider} address={value.address} className="mt-2" />
             )}
           </Row>
           {provider && (
@@ -147,6 +157,16 @@ export function VisionSettings({ page, look }: { page: VisionSettingsPageState; 
           <Button size="sm" onClick={() => page.setConfirmRemove(true)} disabled={page.busy}>{t('Remove provider')}</Button>
         </div>
       )}
+      <ConfirmDialog
+        isOpen={page.asking != null}
+        onClose={page.cancel}
+        onConfirm={page.confirm}
+        title={t('Send pictures to {{place}}?', { place: page.place })}
+        message={whatFollows(t, page)}
+        confirmText={t('Save')}
+        variant="warning"
+        isLoading={page.saving}
+      />
       <ConfirmDialog
         isOpen={page.confirmRemove}
         onClose={() => page.setConfirmRemove(false)}

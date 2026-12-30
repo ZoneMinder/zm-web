@@ -13,7 +13,7 @@ export function CameraVision({ page, look }: { page: DetectionPageState; look: F
   const { t } = useTranslation();
   const { can } = usePerms();
   const id = useId();
-  const { saved, value, provider, change } = page.vision;
+  const { saved, value, provider, address, change } = page.vision;
   if (!saved) return null;
   if (!saved.in_use) return <p className="text-sm text-fg-muted">{t('The pipeline stored for this monitor decides this.')}</p>;
 
@@ -21,7 +21,7 @@ export function CameraVision({ page, look }: { page: DetectionPageState; look: F
   const problems = saved.problems.filter((text) => !page.problems.some((p) => p.text === text));
   const rows = [
     ['describe_events', t('Describe events'), t('Writes what an event shows, so you can read it and search for it.')],
-    ['review_events', t('Second look at events'), t('Rates each event as normal, unusual or urgent, and says why. It never holds back an event or an alert.')],
+    ['review_events', t('Second look at events'), t('Looks again at what was followed, rates it as normal, unusual or urgent, and says why. It never holds back an event or an alert.')],
   ] as const;
   return (
     <div className="space-y-3 text-sm">
@@ -33,7 +33,7 @@ export function CameraVision({ page, look }: { page: DetectionPageState; look: F
             : t('Ask an administrator to set one.')}
         </p>
       ) : (
-        <PicturesNote id={`${id}-note`} leave={saved.pictures_leave_network} provider={provider} name={saved.provider} />
+        <PicturesNote id={`${id}-note`} leave={saved.pictures_leave_network} provider={provider} name={saved.provider} address={address} />
       )}
       {rows.map(([key, label, hint]) => (
         <div key={key}>

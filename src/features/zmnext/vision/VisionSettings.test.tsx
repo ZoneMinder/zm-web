@@ -134,6 +134,61 @@ describe('where the pictures go', () => {
   });
 });
 
+describe('cameras that are on already', () => {
+  const toOpenAI = async () => {
+    await userEvent.selectOptions(await provider(), 'OpenAI');
+    await userEvent.type(screen.getByLabelText('Model'), 'some-model');
+    await userEvent.type(screen.getByLabelText('Key'), 'secret');
+    await press('Save');
+  };
+  const dialog = async () => within(await screen.findByRole('dialog'));
+
+  it.each([
+    [3, 0, '3 cameras will start sending pictures to OpenAI. The pictures leave your network.'],
+    [0, 1, '1 camera will start sending pictures to OpenAI. The pictures leave your network. That includes 1 camera you cannot see.'],
+    [2, 2, '4 cameras will start sending pictures to OpenAI. The pictures leave your network. That includes 2 cameras you cannot see.'],
+  ])('are counted before they send anything to a company (%s and %s hidden)', async (on, hidden, text) => {
+    now = visionSettings({ configured: true, provider: 'local', model: 'm', pictures_leave_network: false });
+    open();
+    await provider();
+    // Somebody switched them on after this page was opened.
+    Object.assign(now, { cameras_on: on, cameras_on_hidden: hidden });
+    await toOpenAI();
+    expect((await dialog()).getByText(text)).toBeVisible();
+    expect(sent).toEqual([]);
+    await userEvent.click((await dialog()).getByRole('button', { name: 'Cancel' }));
+    expect(sent).toEqual([]);
+    expect(screen.getByLabelText('Provider')).toHaveDisplayValue('OpenAI');
+    await press('Save');
+    await userEvent.click((await dialog()).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent).toEqual([expect.objectContaining({ provider: 'openai', api_key: 'secret' })]));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('are asked about when only the address changes, which nobody has judged yet', async () => {
+    now = visionSettings({ configured: true, provider: 'local', model: 'm', pictures_leave_network: false, cameras_on: 1 });
+    open();
+    await userEvent.type(await screen.findByLabelText('Address', {}, { timeout: 5_000 }), 'http://203.0.113.9:8080/v1');
+    await press('Save');
+    expect((await dialog()).getByText('1 camera will start sending pictures to 203.0.113.9:8080. If that is not on your network, the pictures leave it.')).toBeVisible();
+    expect(sent).toEqual([]);
+  });
+
+  it('are not asked about for another model, nor when there are none', async () => {
+    now = visionSettings({ ...OPENAI, cameras_on: 3 });
+    const { unmount } = open();
+    await userEvent.type(await screen.findByLabelText('Model', {}, { timeout: 5_000 }), '2');
+    await press('Save');
+    await waitFor(() => expect(sent).toHaveLength(1));
+    unmount();
+    now = visionSettings();
+    open();
+    await toOpenAI();
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
 describe('the form', () => {
   it('asks for what is missing before it sends anything', async () => {
     open();

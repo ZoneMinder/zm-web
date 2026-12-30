@@ -31,6 +31,10 @@ export interface VisionSettings {
   /** Null only while nothing is configured. */
   pictures_leave_network: boolean | null;
   problems: string[];
+  /** Cameras switched on that take their provider from here, set or not, as far as this user may see them. */
+  cameras_on: number;
+  /** The same for cameras this user may not see. */
+  cameras_on_hidden: number;
   providers: VisionProvider[];
 }
 

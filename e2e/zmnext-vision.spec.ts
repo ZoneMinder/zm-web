@@ -37,7 +37,9 @@ async function withVision(page: Page) {
       sent.settings.push(route.request().postDataJSON());
       set = { ...set, ...rest, configured: true, has_key: key === undefined ? set.has_key : Boolean(key), pictures_leave_network: rest.provider === 'openai' };
     }
-    await route.fulfill({ json: { ...set, problems: [], providers: PROVIDERS } });
+    await route.fulfill({ json: {
+      ...set, problems: [], providers: PROVIDERS, cameras_on: Object.values(switches).some(Boolean) ? 1 : 0, cameras_on_hidden: 0,
+    } });
   });
   await page.route('**/api/v3/zmnext/vision/test', (route) => route.fulfill({
     json: { ok: true, answer: 'A red circle and a blue square.', picture: PICTURE, took_ms: 1840, error: null },
@@ -124,6 +126,20 @@ test.describe('Event descriptions', () => {
       expect(sent.switches).toEqual([{ describe_events: true, review_events: false }]);
       await page.reload();
       await expect(describe).toBeChecked();
+
+      // From here on, another provider gets this camera's pictures at once.
+      await gotoSkin(page, '/settings/vision', skin);
+      await page.getByLabel('Provider', { exact: true }).selectOption('Other server');
+      await page.getByLabel('Model', { exact: true }).fill('some-model');
+      await page.getByLabel('Address', { exact: true }).fill('http://192.0.2.5/v1');
+      await save.click();
+      const question = page.getByRole('dialog', { name: 'Send pictures to 192.0.2.5?' });
+      await expect(question).toContainText('1 camera will start sending pictures to 192.0.2.5.');
+      expect(await seriousFaults(page, skin)).toEqual([]);
+      expect(sent.settings).toHaveLength(1);
+      await question.getByRole('button', { name: 'Save' }).click();
+      await expect(question).toBeHidden();
+      expect(sent.settings).toHaveLength(2);
     });
   }
 });

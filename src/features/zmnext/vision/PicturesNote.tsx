@@ -10,15 +10,17 @@ interface PicturesNoteProps {
   provider: VisionProvider | undefined;
   /** zm-api's name for it, for a user who may not see the providers. */
   name: string;
+  /** Set when they don't go to the provider's own address. */
+  address?: string | null;
   className?: string;
 }
 
 /** Where a camera's pictures go, said beside every choice that sends them there. */
-export function PicturesNote({ id, leave, provider, name, className }: PicturesNoteProps) {
+export function PicturesNote({ id, leave, provider, name, address, className }: PicturesNoteProps) {
   const { t } = useTranslation();
   const Icon = leave === false ? ShieldCheck : AlertTriangle;
   // A company has a name of its own. "Local server" at a public address hasn't.
-  const company = provider ? provider.pictures_leave_network === true : name !== 'local' && name !== 'custom';
+  const company = !address && (provider ? provider.pictures_leave_network === true : name !== 'local' && name !== 'custom');
   return (
     <p
       id={id}
