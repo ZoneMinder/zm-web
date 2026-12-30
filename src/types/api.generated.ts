@@ -260,6 +260,107 @@ export interface components {
              */
             threshold: number;
         };
+        /** @description One field a change touched. */
+        AuditChange: {
+            /**
+             * @description The field, as the API spells it.
+             * @example name
+             */
+            field: string;
+            /**
+             * @description Part or all of the values was left out, because the field can hold a
+             *     password, a token or a key.
+             */
+            masked: boolean;
+            /** @description The value after. Null when there is none, or it is not shown. */
+            new: unknown;
+            /** @description The value before. Null when there was none, or it is not shown. */
+            old: unknown;
+        };
+        /** @description One thing somebody did. */
+        AuditEntryResponse: {
+            /**
+             * @description What was done, as `kind.verb`.
+             * @example monitor.update
+             */
+            action: string;
+            /**
+             * @description `user`, `service` (a part of ZoneMinder, not a person) or `unknown` (a
+             *     failed sign-in under a name no account has).
+             * @example user
+             */
+            actor: string;
+            /**
+             * @description The fields that changed. Empty when nothing did, and for actions that
+             *     are not a change.
+             */
+            changes: components["schemas"]["AuditChange"][];
+            /**
+             * @description The client's address. Behind a proxy, what the proxy reported if
+             *     `server.middleware.trusted_proxies` lists it, else the proxy's own.
+             * @example 192.168.1.50
+             */
+            client_ip?: string | null;
+            /**
+             * @description What the user showed: `password` (signing in), `session` (a signed-in
+             *     client), `link` (a link someone shared, which acts for the user who
+             *     made it) or `media_token` (a player's token).
+             * @example session
+             */
+            credential?: string | null;
+            /** @description More about the action, by name. Which names depends on the action. */
+            details: Record<string, never>;
+            /**
+             * Format: int64
+             * @example 812
+             */
+            id: number;
+            /**
+             * @description The object's id. Two ids joined by `/` for an object named by a pair.
+             * @example 4
+             */
+            object_id?: string | null;
+            /**
+             * @description What kind of object it was done to.
+             * @example monitor
+             */
+            object_kind: string;
+            /**
+             * @description The object's name at the time.
+             * @example Front door
+             */
+            object_name?: string | null;
+            /**
+             * @description `success`, `partial` (some of the servers did it), `denied` (the user
+             *     may not), `failed`, or `unknown` (the client left before the answer).
+             * @example success
+             */
+            result: string;
+            /**
+             * Format: int32
+             * @description The server that did it, in a multi-server install.
+             */
+            server_id?: number | null;
+            /**
+             * Format: int32
+             * @description The HTTP status of the answer.
+             * @example 200
+             */
+            status?: number | null;
+            /** @description When, in UTC. */
+            time: components["schemas"]["DateTimeWrapper"];
+            /**
+             * Format: int32
+             * @description The user's id. It may since have been deleted.
+             * @example 3
+             */
+            user_id?: number | null;
+            /**
+             * @description The user's name at the time, or the service's name.
+             * @example sam
+             */
+            user_name?: string | null;
+        };
         /** @description Capability flags for an axis (zoom, focus, iris, gain, white balance) */
         AxisCapabilities: {
             /** @description Can perform this operation at all */
@@ -3757,6 +3858,30 @@ export interface components {
             /** Format: int64 */
             per_page: number;
             /** Format: int64 */
+            total: number;
+        };
+        /** @description A page of audit entries. */
+        PaginatedAuditResponse: {
+            /**
+             * Format: int64
+             * @description Current page number (1-indexed)
+             */
+            current_page: number;
+            items: components["schemas"]["AuditEntryResponse"][];
+            /**
+             * Format: int64
+             * @description Last page number
+             */
+            last_page: number;
+            /**
+             * Format: int64
+             * @description Number of items per page
+             */
+            per_page: number;
+            /**
+             * Format: int64
+             * @description Total number of matching entries
+             */
             total: number;
         };
         /** @description Paginated response for configs */

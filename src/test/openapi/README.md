@@ -27,6 +27,8 @@ On 2026-12-28 it became the `openapi.json` attached to zm-api's
 On 2026-12-30 the search routes (`/search`, `/search/status`, `/search/index`
 and `/events/{id}/similar`) were taken from zm-api's `feat/search-complete`
 branch (5a1eff1), before its release (227 paths). Nothing else moved.
+The same day `/audit` and `/audit/export` came from zm-api's `feat/audit-log`
+branch (4720dcb), also before its release (229 paths).
 
 From 3.0.0-alpha.3 on, the `openapi.json` attached to a zm-api release is
 complete too. Before that it left out the three `/discovery` routes.
