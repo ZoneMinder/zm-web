@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ActivityIndexRouteImport } from './routes/activity/index'
 import { Route as AuditIndexRouteImport } from './routes/audit/index'
 import { Route as CycleIndexRouteImport } from './routes/cycle/index'
 import { Route as EventsIndexRouteImport } from './routes/events/index'
@@ -60,6 +61,11 @@ const IndexRoute = IndexRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActivityIndexRoute = ActivityIndexRouteImport.update({
+  id: '/activity/',
+  path: '/activity/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuditIndexRoute = AuditIndexRouteImport.update({
@@ -287,6 +293,7 @@ export interface FileRoutesByFullPath {
   '/settings/state': typeof SettingsStateRoute
   '/settings/storage': typeof SettingsStorageRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/activity/': typeof ActivityIndexRoute
   '/audit/': typeof AuditIndexRoute
   '/cycle/': typeof CycleIndexRoute
   '/events/': typeof EventsIndexRoute
@@ -331,6 +338,7 @@ export interface FileRoutesByTo {
   '/settings/state': typeof SettingsStateRoute
   '/settings/storage': typeof SettingsStorageRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/activity': typeof ActivityIndexRoute
   '/audit': typeof AuditIndexRoute
   '/cycle': typeof CycleIndexRoute
   '/events': typeof EventsIndexRoute
@@ -376,6 +384,7 @@ export interface FileRoutesById {
   '/settings/state': typeof SettingsStateRoute
   '/settings/storage': typeof SettingsStorageRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/activity/': typeof ActivityIndexRoute
   '/audit/': typeof AuditIndexRoute
   '/cycle/': typeof CycleIndexRoute
   '/events/': typeof EventsIndexRoute
@@ -422,6 +431,7 @@ export interface FileRouteTypes {
     | '/settings/state'
     | '/settings/storage'
     | '/settings/users'
+    | '/activity/'
     | '/audit/'
     | '/cycle/'
     | '/events/'
@@ -466,6 +476,7 @@ export interface FileRouteTypes {
     | '/settings/state'
     | '/settings/storage'
     | '/settings/users'
+    | '/activity'
     | '/audit'
     | '/cycle'
     | '/events'
@@ -510,6 +521,7 @@ export interface FileRouteTypes {
     | '/settings/state'
     | '/settings/storage'
     | '/settings/users'
+    | '/activity/'
     | '/audit/'
     | '/cycle/'
     | '/events/'
@@ -555,6 +567,7 @@ export interface RootRouteChildren {
   SettingsStateRoute: typeof SettingsStateRoute
   SettingsStorageRoute: typeof SettingsStorageRoute
   SettingsUsersRoute: typeof SettingsUsersRoute
+  ActivityIndexRoute: typeof ActivityIndexRoute
   AuditIndexRoute: typeof AuditIndexRoute
   CycleIndexRoute: typeof CycleIndexRoute
   EventsIndexRoute: typeof EventsIndexRoute
@@ -593,6 +606,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/activity/': {
+      id: '/activity/'
+      path: '/activity'
+      fullPath: '/activity/'
+      preLoaderRoute: typeof ActivityIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/audit/': {
@@ -899,6 +919,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsStateRoute: SettingsStateRoute,
   SettingsStorageRoute: SettingsStorageRoute,
   SettingsUsersRoute: SettingsUsersRoute,
+  ActivityIndexRoute: ActivityIndexRoute,
   AuditIndexRoute: AuditIndexRoute,
   CycleIndexRoute: CycleIndexRoute,
   EventsIndexRoute: EventsIndexRoute,

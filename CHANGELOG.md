@@ -23,6 +23,11 @@ silently doing nothing.
   bar. It shows in the menu only when event search is on in zm-api, which
   needs MariaDB 11.8 or newer, and it reads zm-next's descriptions, notes
   and tags.
+- Activity, a page for administrators that shows who did what: sign-ins,
+  changes with the old and new values, exports, and what was refused or
+  failed. It filters by person, action, result, object, address and time,
+  and downloads as CSV. A monitor's page and a user's form link to their own
+  history. It needs a zm-api with an audit log, and stays hidden without one.
 
 ## [1.0.0-alpha.1] - 2026-12-28
 
