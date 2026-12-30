@@ -175,6 +175,7 @@ export const FLOWS: Flow[] = [
   { id: 'detection.save', page: 'monitors.detection', skins: BOTH },
   { id: 'detection.explain', page: 'monitors.detection', skins: BOTH },
   { id: 'watch.problems', page: 'monitors.watch', skins: BOTH },
+  { id: 'detection.describe', page: 'monitors.detection', skins: BOTH },
   { id: 'zones.all-open-zone', page: 'zones.all', skins: BOTH, rows: ['console:C16', 'console:FT4'] },
 
   // Logs.
@@ -209,6 +210,7 @@ export const FLOWS: Flow[] = [
   { id: 'menu.add', page: 'settings.menu', skins: BOTH, rows: ['options:O8'] },
   { id: 'menu.reset', page: 'settings.menu', skins: ['modern'], rows: ['options:O8b'] },
   { id: 'privacy.answer', page: 'settings.privacy', skins: BOTH, rows: ['options:O10'] },
+  { id: 'vision.set-provider', page: 'settings.vision', skins: BOTH },
   { id: 'cron.crud', page: 'settings.cron', skins: BOTH, rows: ['options:CR1', 'options:CR2', 'options:CR3'] },
 
   // Login.

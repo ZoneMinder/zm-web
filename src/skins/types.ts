@@ -68,7 +68,8 @@ export type PageKey =
   | 'settings.encoderTemplates'
   | 'settings.menu'
   | 'settings.privacy'
-  | 'settings.cron';
+  | 'settings.cron'
+  | 'settings.vision';
 
 /** Props a route passes into a page. Pages without params take `{}`. */
 export interface PagePropsMap {
@@ -123,6 +124,7 @@ export interface PagePropsMap {
    */
   'settings.privacy': { variant: 'gate' | 'page' };
   'settings.cron': Record<never, never>;
+  'settings.vision': Record<never, never>;
 }
 
 export type PageComponent<K extends PageKey> = ComponentType<PagePropsMap[K]>;

@@ -15,6 +15,7 @@ import { useDetectionSettings } from '../useDetectionSettings';
 import { useLiveDetections } from '../useLiveDetections';
 import { usePipeline } from '../usePipeline';
 import { useZmNextStatus } from '../useZmNextStatus';
+import { useMonitorVision } from '../vision/useMonitorVision';
 import { workingState } from './workingState';
 import { zoneRoles } from './zoneRoles';
 
@@ -34,6 +35,7 @@ export function useDetectionPage(monitorId: number) {
   const onZmNext = usesZmNext(monitor);
 
   const detection = useDetectionSettings(onZmNext ? monitorId : null);
+  const vision = useMonitorVision(onZmNext ? monitorId : null);
   const status = useZmNextStatus(monitor);
   const pipelineQ = usePipeline(detection.stored ? monitor : undefined);
   const noModel = detection.stored ? pipelineQ.data?.no_model : detection.noModel;
@@ -56,7 +58,7 @@ export function useDetectionPage(monitorId: number) {
   const detecting = onZmNext && working != null && working.kind !== 'captureOff' && working.kind !== 'analysisOff';
   const boxes = useLiveDetections(monitorId, detecting);
 
-  const changed = detection.changeCount > 0;
+  const changed = detection.changeCount > 0 || vision.changed;
   useBlocker({
     // Signed out, there is nothing left to save with.
     shouldBlockFn: () => changed && useAuthStore.getState().isAuthenticated && !confirm(t('Leave without saving the detection settings?')),
@@ -64,7 +66,10 @@ export function useDetectionPage(monitorId: number) {
   });
 
   const save = useMutation({
-    mutationFn: detection.save,
+    mutationFn: async () => {
+      if (detection.changeCount > 0) await detection.save();
+      if (vision.changed) await vision.save();
+    },
     onSuccess: () => toast.success(t('Detection settings saved.')),
     onError: toast.apiError,
   });
@@ -84,6 +89,7 @@ export function useDetectionPage(monitorId: number) {
       if (onZmNext) {
         status.refetch();
         detection.refetch();
+        vision.refetch();
         // Somebody may just have fetched one.
         void qc.invalidateQueries({ queryKey: ['zmnext-models'] });
         void qc.invalidateQueries({ queryKey: ['zmnext-pipeline', monitorId] });
@@ -97,6 +103,7 @@ export function useDetectionPage(monitorId: number) {
     roles: zonesQ.data ? zoneRoles(zones) : null,
     zonesFailed: zonesQ.isError,
     detection,
+    vision,
     problems: status.health?.problems ?? [],
     noModel,
     working,
@@ -104,9 +111,9 @@ export function useDetectionPage(monitorId: number) {
     /** The newest event, and how long before the last look it began. */
     lastEvent: last && started ? { id: last.id, ageMs: Math.max(0, lastEventQ.dataUpdatedAt - started.getTime()) } : null,
     changed,
-    canSave: canEdit && detection.form != null,
+    canSave: canEdit && (detection.form != null || vision.saved?.in_use === true),
     save: () => { if (detection.check()) save.mutate(); },
-    reset: detection.reset,
+    reset: () => { detection.reset(); vision.reset(); },
     busy: save.isPending,
   };
 }

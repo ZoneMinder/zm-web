@@ -42,6 +42,7 @@ import { Route as SettingsServersRouteImport } from './routes/settings/servers'
 import { Route as SettingsStateRouteImport } from './routes/settings/state'
 import { Route as SettingsStorageRouteImport } from './routes/settings/storage'
 import { Route as SettingsUsersRouteImport } from './routes/settings/users'
+import { Route as SettingsVisionRouteImport } from './routes/settings/vision'
 import { Route as TimelineIndexRouteImport } from './routes/timeline/index'
 import { Route as ZonesIndexRouteImport } from './routes/zones/index'
 import { Route as EventsEventIdFramesRouteImport } from './routes/events/$eventId_.frames'
@@ -221,6 +222,11 @@ const SettingsUsersRoute = SettingsUsersRouteImport.update({
   path: '/settings/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsVisionRoute = SettingsVisionRouteImport.update({
+  id: '/settings/vision',
+  path: '/settings/vision',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TimelineIndexRoute = TimelineIndexRouteImport.update({
   id: '/timeline/',
   path: '/timeline/',
@@ -306,6 +312,7 @@ export interface FileRoutesByFullPath {
   '/settings/state': typeof SettingsStateRoute
   '/settings/storage': typeof SettingsStorageRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/settings/vision': typeof SettingsVisionRoute
   '/activity/': typeof ActivityIndexRoute
   '/audit/': typeof AuditIndexRoute
   '/cycle/': typeof CycleIndexRoute
@@ -353,6 +360,7 @@ export interface FileRoutesByTo {
   '/settings/state': typeof SettingsStateRoute
   '/settings/storage': typeof SettingsStorageRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/settings/vision': typeof SettingsVisionRoute
   '/activity': typeof ActivityIndexRoute
   '/audit': typeof AuditIndexRoute
   '/cycle': typeof CycleIndexRoute
@@ -401,6 +409,7 @@ export interface FileRoutesById {
   '/settings/state': typeof SettingsStateRoute
   '/settings/storage': typeof SettingsStorageRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/settings/vision': typeof SettingsVisionRoute
   '/activity/': typeof ActivityIndexRoute
   '/audit/': typeof AuditIndexRoute
   '/cycle/': typeof CycleIndexRoute
@@ -450,6 +459,7 @@ export interface FileRouteTypes {
     | '/settings/state'
     | '/settings/storage'
     | '/settings/users'
+    | '/settings/vision'
     | '/activity/'
     | '/audit/'
     | '/cycle/'
@@ -497,6 +507,7 @@ export interface FileRouteTypes {
     | '/settings/state'
     | '/settings/storage'
     | '/settings/users'
+    | '/settings/vision'
     | '/activity'
     | '/audit'
     | '/cycle'
@@ -544,6 +555,7 @@ export interface FileRouteTypes {
     | '/settings/state'
     | '/settings/storage'
     | '/settings/users'
+    | '/settings/vision'
     | '/activity/'
     | '/audit/'
     | '/cycle/'
@@ -592,6 +604,7 @@ export interface RootRouteChildren {
   SettingsStateRoute: typeof SettingsStateRoute
   SettingsStorageRoute: typeof SettingsStorageRoute
   SettingsUsersRoute: typeof SettingsUsersRoute
+  SettingsVisionRoute: typeof SettingsVisionRoute
   ActivityIndexRoute: typeof ActivityIndexRoute
   AuditIndexRoute: typeof AuditIndexRoute
   CycleIndexRoute: typeof CycleIndexRoute
@@ -851,6 +864,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/vision': {
+      id: '/settings/vision'
+      path: '/settings/vision'
+      fullPath: '/settings/vision'
+      preLoaderRoute: typeof SettingsVisionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/timeline/': {
       id: '/timeline/'
       path: '/timeline'
@@ -960,6 +980,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsStateRoute: SettingsStateRoute,
   SettingsStorageRoute: SettingsStorageRoute,
   SettingsUsersRoute: SettingsUsersRoute,
+  SettingsVisionRoute: SettingsVisionRoute,
   ActivityIndexRoute: ActivityIndexRoute,
   AuditIndexRoute: AuditIndexRoute,
   CycleIndexRoute: CycleIndexRoute,

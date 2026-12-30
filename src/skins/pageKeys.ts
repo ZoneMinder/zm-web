@@ -49,4 +49,5 @@ export const ALL_PAGE_KEYS: readonly PageKey[] = [
   'settings.menu',
   'settings.privacy',
   'settings.cron',
+  'settings.vision',
 ];

@@ -6,6 +6,8 @@ import { http, HttpResponse } from 'msw/http';
 import { renderRoute, type RenderRouteOptions } from '@/test/renderRoute';
 import { setupMockServer, server, db } from '@/test/msw/server';
 import { makeEvent, makeMonitor, makeZone } from '@/test/fixtures';
+import { visionSettings } from '@/test/fixtures/vision';
+import type { MonitorVision } from '@/api/vision';
 import type { SkinId } from '@/skins/types';
 import { useAuthStore } from '@/stores/auth';
 
@@ -643,5 +645,103 @@ describe('a stored pipeline', () => {
     open();
     await (await looksFor()).findByText('License: AGPL-3.0');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe.each(SKINS)('descriptions by a vision model, %s', (skin) => {
+  let vision: MonitorVision;
+  const switches = async () => {
+    const region = await part('Describes');
+    return { region, describe: region.getByRole('checkbox', { name: 'Describe events' }), review: region.getByRole('checkbox', { name: 'Second look at events' }) };
+  };
+  beforeEach(() => {
+    vision = { monitor_id: 1, describe_events: false, review_events: false, in_use: true, provider: 'openai', pictures_leave_network: true, problems: [] };
+    server.use(
+      http.get('/api/v3/zmnext/vision', () => HttpResponse.json(visionSettings({ configured: true, provider: 'openai', model: 'm', pictures_leave_network: true }))),
+      http.get('/api/v3/monitors/:id/vision', () => HttpResponse.json(vision)),
+      http.put('/api/v3/monitors/:id/vision', async ({ request }) => {
+        const body = await request.json() as object;
+        calls.push({ vision: body });
+        vision = { ...vision, ...body };
+        return HttpResponse.json(vision);
+      }),
+    );
+  });
+
+  it('is off until it is switched on, and says there that pictures leave the network', async () => {
+    open({}, { skin });
+    const { region, describe, review } = await switches();
+    expect(describe).not.toBeChecked();
+    expect(review).not.toBeChecked();
+    expect(await region.findByText('Pictures leave your network. They go to OpenAI.')).toBeVisible();
+    for (const box of [describe, review]) expect(box).toHaveAccessibleDescription(/leave your network/);
+    await userEvent.click(describe);
+    // Only what changed is sent: the detector keeps its settings.
+    await save();
+    expect(await screen.findByText('Detection settings saved.')).toBeInTheDocument();
+    expect(writes()).toEqual([{ vision: { describe_events: true, review_events: false } }]);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled());
+    expect(describe).toBeChecked();
+  });
+
+  it('goes back on Reset', async () => {
+    open({}, { skin });
+    const { review } = await switches();
+    await userEvent.click(review);
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(review).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it.each([
+    ['an administrator to the settings', {}, true],
+    ['anybody else to one', { system: 'None' as const }, false],
+  ])('sends %s while no provider is set', async (_name, perms, link) => {
+    Object.assign(vision, { provider: null, pictures_leave_network: null, describe_events: true, problems: ['Events aren\'t described: no provider is set.'] });
+    open({}, { skin, perms });
+    const { region, describe, review } = await switches();
+    if (link) expect(region.getByRole('link', { name: 'Set up event descriptions' })).toHaveAttribute('href', '/settings/vision');
+    else expect(region.getByText(/Ask an administrator to set one/)).toBeVisible();
+    // Off is always allowed. On would send the pictures somewhere nobody has named yet.
+    expect(describe).toBeEnabled();
+    expect(review).toBeDisabled();
+    expect(region.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('names the company for a user who may not see the settings, and says when pictures stay', async () => {
+    const { unmount } = open({}, { skin, perms: { system: 'None', monitors: 'View' } });
+    const { region, describe } = await switches();
+    expect(region.getByText('Pictures leave your network. They go to openai.')).toBeVisible();
+    expect(describe).toBeDisabled();
+    unmount();
+    Object.assign(vision, { provider: 'local', pictures_leave_network: false });
+    open({}, { skin });
+    expect(await (await part('Describes')).findByText('Pictures stay on your network.')).toBeVisible();
+  });
+
+  it('says why it does not work, once', async () => {
+    const known = 'Events aren\'t described: the key is missing.';
+    vision.problems = [known, 'Only this camera.'];
+    status!.problems = [known];
+    open({}, { skin });
+    const { region } = await switches();
+    expect(await region.findByText('Only this camera.')).toBeVisible();
+    await waitFor(() => expect(screen.getAllByText(known)).toHaveLength(1));
+  });
+
+  it('leaves it to a stored pipeline', async () => {
+    vision.in_use = false;
+    stored.in_use = false;
+    open({}, { skin });
+    expect(await (await part('Describes')).findByText('The pipeline stored for this monitor decides this.')).toBeVisible();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+  });
+
+  it('is not there on a zm-api without it', async () => {
+    server.use(http.get('/api/v3/monitors/:id/vision', () => HttpResponse.json({}, { status: 404 })));
+    open({}, { skin });
+    await (await looksFor()).findByLabelText('Minimum confidence');
+    expect(screen.queryByRole('region', { name: 'Describes' })).not.toBeInTheDocument();
   });
 });

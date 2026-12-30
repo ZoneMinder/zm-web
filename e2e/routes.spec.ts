@@ -114,6 +114,8 @@ const ANCHORS: Record<PageKey, Anchor> = {
     skin === 'classic'
       ? p.getByRole('combobox', { name: /privacy/i })
       : p.getByRole('button', { name: /^accept$/i }),
+  // zm-api builds without it say so; zmnext-vision.spec.ts covers it filled in.
+  'settings.vision': (p) => p.getByText('This server cannot describe events. It needs a newer zm-api.').or(p.getByLabel('Provider')),
   'settings.cron': (p) => p.getByRole('button', { name: 'Add a scheduled task' }),
 };
 

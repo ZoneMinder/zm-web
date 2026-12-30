@@ -48,6 +48,13 @@ silently doing nothing.
   each model's license, and warns that AGPL-3.0 has conditions to check. The
   default confidence follows the chosen model. A confidence you set yourself
   stays.
+- Event descriptions by a vision model. Settings, Event Descriptions takes one
+  provider for the whole server: a local server or a company, with its model,
+  address and key. A test button shows what the provider answers. Each camera
+  has two switches on its Detection page, off until you turn them on: describe
+  events, and take a second look at events. When pictures leave your network,
+  both pages say so beside the choice. It needs a newer zm-api and stays hidden
+  without one.
 - A problem that stops a zm-next monitor recording shows in red, above the
   others. Older zm-api versions don't say which those are, and all stay amber.
 - On a phone held sideways, a notice on the watch page scrolls away and leaves

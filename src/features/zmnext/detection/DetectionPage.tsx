@@ -7,6 +7,7 @@ import type { FormLook } from '../schema/formLook';
 import { errorAt } from '../schema/pluginSchema';
 import { SettingsForm } from '../schema/SettingsForm';
 import { RunningDetectors } from '../RunningDetectors';
+import { CameraVision } from '../vision/CameraVision';
 import { WorkerNotice } from '../WorkerNotice';
 import { DetectionPicture } from './DetectionPicture';
 import { WorkingLine } from './WorkingLine';
@@ -56,6 +57,7 @@ export function DetectionPage({ page, look }: { page: DetectionPageState; look: 
           <Part title={t('Looks for')} look={look}><LooksFor page={page} look={look} /></Part>
           <Part title={t('Looks in')} look={look}><LooksIn page={page} /></Part>
           <Part title={t('Records')} look={look}><Records page={page} /></Part>
+          {page.vision.saved && <Part title={t('Describes')} look={look}><CameraVision page={page} look={look} /></Part>}
         </div>
       </div>
     </>
