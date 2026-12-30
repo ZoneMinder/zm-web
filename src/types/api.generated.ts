@@ -2110,6 +2110,12 @@ export interface components {
              * @description 0 to 1. A model brings the one that suits it.
              */
             conf_threshold?: number | null;
+            /**
+             * Format: int32
+             * @description In how many pictures something must be found before it raises an alarm or
+             *     starts a recording. 1: at once.
+             */
+            confirm_looks?: number | null;
             hw?: string | null;
             /**
              * Format: int32
