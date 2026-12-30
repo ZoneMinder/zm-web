@@ -2107,7 +2107,7 @@ export interface components {
             class_filter?: number[] | null;
             /**
              * Format: double
-             * @description 0 to 1.
+             * @description 0 to 1. A model brings the one that suits it.
              */
             conf_threshold?: number | null;
             hw?: string | null;
@@ -2122,6 +2122,11 @@ export interface components {
              * @description 0: every picture.
              */
             max_fps?: number | null;
+            /**
+             * @description How zm-next reads the model's results. The model's file says, so leave it
+             *     out unless zm-next can't tell.
+             */
+            model_format?: string | null;
             /** @description A model by name, one of `GET /zmnext/models`. Never a path. */
             model_path?: string | null;
             motion?: Record<string, never> | null;
@@ -3348,8 +3353,8 @@ export interface components {
             user: components["schemas"]["UserResponse"];
         };
         /**
-         * @description How far a running job is. Only redactions report it, and only on the server
-         *     that runs them.
+         * @description How far a running job is. Only redactions report it. In a list of jobs, only
+         *     those that run on the server that was asked.
          */
         MediaJobProgress: {
             /**
@@ -3546,6 +3551,7 @@ export interface components {
             graph: Record<string, never>;
             /** Format: int32 */
             monitor_id: number;
+            no_model?: components["schemas"]["NoModel"] | null;
             /**
              * @description `false`: nothing is stored for this monitor, and `graph` is what zm-api
              *     makes from its settings. Its zones are added when the worker starts.
@@ -3939,6 +3945,15 @@ export interface components {
          * @example 2025-04-24T12:34:56
          */
         NaiveDateTimeWrapper: string;
+        /** @description Why detectors that name no model find nothing, and what to do about it. */
+        NoModel: {
+            /**
+             * @description The command that fetches a model, to run on the server. `null` where the
+             *     installed zm-next can't use one it fetches.
+             */
+            command?: string | null;
+            message: string;
+        };
         NotificationResponse: {
             app_version?: string | null;
             /** Format: int32 */
@@ -7187,10 +7202,17 @@ export interface components {
              */
             input_size?: number | null;
             /**
+             * @description An SPDX name such as `Apache-2.0`, or `null` when unknown. Ask a person
+             *     who picks an `AGPL-3.0` model whether they can keep to it.
+             */
+            license?: string | null;
+            /**
              * @description What to call it, in detector settings and in a pipeline's
              *     `{"$model": "<name>"}`.
              */
             name: string;
+            /** @description The settings a stage gets with this model unless it is given others. */
+            settings: Record<string, never>;
             /**
              * Format: int64
              * @description Bytes.
@@ -7198,7 +7220,13 @@ export interface components {
             size?: number | null;
         };
         ZmNextModelsResponse: {
+            /**
+             * @description The name of the model a detector gets when it isn't given one. It isn't
+             *     in `models` when its file is missing.
+             */
+            default: string;
             models: components["schemas"]["ZmNextModel"][];
+            no_model?: components["schemas"]["NoModel"] | null;
         };
         ZmNextPlugin: {
             kind: string;
@@ -7226,6 +7254,11 @@ export interface components {
             live?: components["schemas"]["WorkerStatus"] | null;
             /** Format: int32 */
             monitor_id: number;
+            /**
+             * @description What the monitor does without and what to do about it, in words for the
+             *     operator. Empty when nothing is wrong.
+             */
+            problems: string[];
             /** @description zm-api supervises daemons on this server (not passive mode). */
             supervised: boolean;
             /** @description The monitor is switched to zm-next and `[zmnext].enabled` is on. */
