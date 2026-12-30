@@ -15,8 +15,8 @@ describe('displayDimensions', () => {
     expect(displayDimensions({ width: 1280, height: 720, orientation: 'Rotate270' }).rotationDeg).toBe(270);
   });
 
-  it('falls back to 16:9 when dimensions are missing', () => {
-    expect(displayDimensions({ width: 0, height: 0, orientation: null })).toMatchObject({ width: 16, height: 9 });
+  it('falls back to 1920x1080 when dimensions are missing', () => {
+    expect(displayDimensions({ width: 0, height: 0, orientation: null })).toMatchObject({ width: 1920, height: 1080 });
   });
 });
 
