@@ -3932,6 +3932,30 @@ export interface components {
         };
         /** @enum {string} */
         MonitorType: "Local" | "Remote" | "File" | "Ffmpeg" | "cURL" | "WebSite" | "VNC";
+        /** @description What to do for a monitor. */
+        MonitorVisionRequest: {
+            /** @description Write a sentence about what is in the picture when something is found. */
+            describe_events: boolean;
+            /** @description Have each object that is followed looked at again, and rated. */
+            review_events: boolean;
+        };
+        /** @description What is done with a monitor's events. */
+        MonitorVisionResponse: {
+            describe_events: boolean;
+            /**
+             * @description False for a monitor that isn't on zm-next, and for one with a stored
+             *     pipeline, which has stages of its own. The switches do nothing there.
+             */
+            in_use: boolean;
+            /** Format: int32 */
+            monitor_id: number;
+            pictures_leave_network?: boolean | null;
+            /** @description Why something that is switched on doesn't work, in words for the operator. */
+            problems: string[];
+            /** @description Who looks at the pictures. Null when nobody is set. */
+            provider?: string | null;
+            review_events: boolean;
+        };
         MontageLayoutResponse: {
             /** Format: int32 */
             id: number;
@@ -4748,6 +4772,16 @@ export interface components {
              *     holding a connection open indefinitely.
              */
             timeout_ms: number;
+        };
+        /** @description What a monitor does without, in words for the operator. */
+        Problem: {
+            /**
+             * @description Whether it keeps the camera from being recorded as it is set to be. False:
+             *     it goes on recording, without something else.
+             */
+            stops_recording: boolean;
+            /** @description The same text as in `problems`. */
+            text: string;
         };
         /**
          * @description State of a managed daemon process.
@@ -7073,6 +7107,97 @@ export interface components {
          * @enum {string}
          */
         VideoTransform: "none" | "greyscale";
+        /** @description A provider that can be chosen. */
+        VisionProvider: {
+            /** @description Where it is when no address is given. */
+            default_address?: string | null;
+            label: string;
+            name: string;
+            needs_address: boolean;
+            /** @description False: a key is optional. */
+            needs_key: boolean;
+            /** @description Null: the address decides. */
+            pictures_leave_network?: boolean | null;
+        };
+        /** @description Who looks at the pictures of the whole installation. */
+        VisionSettingsRequest: {
+            /**
+             * @description Only for `openrouter`: also use companies that keep the pictures or learn
+             *     from them. Off when left out.
+             */
+            allow_data_collection?: boolean;
+            /**
+             * @description Left out: the stored key stays, which takes the same provider and address.
+             *     Null or empty: the stored key is removed. No answer ever has the key.
+             */
+            api_key?: string | null;
+            /**
+             * @description The name of a model of theirs that takes pictures.
+             * @example qwen3-vl
+             */
+            model: string;
+            /**
+             * @description One of `providers` in `GET /zmnext/vision`.
+             * @example local
+             */
+            provider: string;
+            /**
+             * @description Left out, null or empty: the provider's own address. A base address that
+             *     ends in `/v1` will do.
+             * @example http://192.168.1.20:8080/v1
+             */
+            server_url?: string | null;
+        };
+        /** @description Who looks at the pictures, for the whole installation. */
+        VisionSettingsResponse: {
+            allow_data_collection: boolean;
+            /**
+             * Format: int32
+             * @description Cameras on zm-next that have either switched on and take it from here.
+             *     They send their pictures to another provider as soon as it is saved.
+             */
+            cameras_on: number;
+            /**
+             * Format: int32
+             * @description The same for cameras the caller may not see, which aren't in `cameras_on`.
+             */
+            cameras_on_hidden: number;
+            configured: boolean;
+            /** @description Whether a key is stored. The key itself is in no answer. */
+            has_key: boolean;
+            model?: string | null;
+            /**
+             * @description Whether the pictures leave this network: always for a company, and
+             *     otherwise by the address. A name that can't be looked up counts as leaving.
+             *     Null when nothing is set.
+             */
+            pictures_leave_network?: boolean | null;
+            /** @description Why it doesn't work as it is, in words for the operator. */
+            problems: string[];
+            provider?: string | null;
+            providers: components["schemas"]["VisionProvider"][];
+            /** @description Null: the provider's own address. */
+            server_url?: string | null;
+        };
+        VisionTestError: {
+            /**
+             * @description `wrong_key`, `unknown_model`, `no_credit`, `too_many_requests`,
+             *     `no_answer`, `address_refused`, `refused`, `server_error` or `unreadable`.
+             */
+            code: string;
+            message: string;
+        };
+        /** @description How a test went. */
+        VisionTestResponse: {
+            /** @description What the model said about the picture. */
+            answer?: string | null;
+            error?: components["schemas"]["VisionTestError"] | null;
+            ok: boolean;
+            /** @description What the picture shows. */
+            picture: string;
+            /** Format: int64 */
+            took_ms: number;
+        };
         /**
          * @description WebRTC signaling message types.
          *
@@ -7254,6 +7379,11 @@ export interface components {
             live?: components["schemas"]["WorkerStatus"] | null;
             /** Format: int32 */
             monitor_id: number;
+            /**
+             * @description `problems` again, in the same order, each with whether it stops the
+             *     recording.
+             */
+            problem_details: components["schemas"]["Problem"][];
             /**
              * @description What the monitor does without and what to do about it, in words for the
              *     operator. Empty when nothing is wrong.

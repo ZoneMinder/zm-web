@@ -39,6 +39,10 @@ Later that day it became the whole document of zm-api's `goals-joined` branch
 copies (`/events/{id}/redactions`), and monitors that take their size from the
 camera. Released versions lack them.
 
+On 2026-12-31 it became the document of that branch once more (6d6fe3f, 243
+paths). That adds `/zmnext/vision`, `/zmnext/vision/test`,
+`/monitors/{id}/vision` and `problem_details`.
+
 From 3.0.0-alpha.3 on, the `openapi.json` attached to a zm-api release is
 complete too. Before that it left out the three `/discovery` routes.
 
