@@ -6,6 +6,7 @@ import type { Zone } from '@/api/zones';
 import type { FormLook } from '../schema/formLook';
 import { errorAt } from '../schema/pluginSchema';
 import { SettingsForm } from '../schema/SettingsForm';
+import { EngineSwitch } from '../EngineSwitch';
 import { RunningDetectors } from '../RunningDetectors';
 import { CameraVision } from '../vision/CameraVision';
 import { WorkerNotice } from '../WorkerNotice';
@@ -28,10 +29,13 @@ export function DetectionPage({ page, look }: { page: DetectionPageState; look: 
   if (!monitor) return <p className="text-sm text-fg-muted">{t('Monitor not found')}</p>;
   if (!page.onZmNext) {
     return (
-      <p className="text-sm text-fg-muted">
-        {t('This monitor runs on zmc, which detects motion in its zones. This page is for monitors on zm-next.')}{' '}
-        <Link to="/monitors/$monitorId/zones" params={{ monitorId: String(monitor.id) }} className={LINK}>{t('Zones')}</Link>
-      </p>
+      <>
+        <p className="text-sm text-fg-muted">
+          {t('This monitor runs on zmc, which detects motion in its zones. This page is for monitors on zm-next.')}{' '}
+          <Link to="/monitors/$monitorId/zones" params={{ monitorId: String(monitor.id) }} className={LINK}>{t('Zones')}</Link>
+        </p>
+        {page.canEdit && <div className="max-w-4xl mt-4"><EngineSwitch monitor={monitor} /></div>}
+      </>
     );
   }
 

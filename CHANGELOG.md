@@ -76,6 +76,8 @@ silently doing nothing.
   every detection.
 - The watch page gives the colour depth in bits. It said "4 bit color" for a
   32 bit picture.
+- The Detection page of a monitor on zmc has the switch to zm-next, where
+  zm-next can run the monitor. The classic skin had no switch at all.
 - A live picture that stops says so. The watch page, the console, montage and
   cycle say "No picture since 08:41:20" on the picture instead of LIVE, on
   every player and both engines, and on zm-next they say why. Before, the last

@@ -139,6 +139,26 @@ describe.each(SKINS)('the Detection page, %s', (skin) => {
     expect(live.asked).not.toContain(true);
   });
 
+  it('lets a monitor on zmc switch to zm-next from here', async () => {
+    server.use(http.post('/api/v3/monitors/:id/zmnext', () => {
+      Object.assign(db.monitors[0], { capture_engine: 'zm-next' });
+      return HttpResponse.json({});
+    }));
+    open({ capture_engine: 'zmc', zmnext_available: true, path: 'rtsp://camera/1' }, { skin });
+    await userEvent.click(await screen.findByRole('button', { name: 'Switch to zm-next' }, { timeout: 5_000 }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Switch' }));
+    expect(await looksFor()).toBeTruthy();
+  });
+
+  it.each([
+    ['to somebody who may only look', { zmnext_available: true }, 'View' as const],
+    ['without zm-next on the server', {}, 'Edit' as const],
+  ])('offers no switch %s', async (_name, fields, monitors) => {
+    open({ capture_engine: 'zmc', ...fields }, { skin, perms: { monitors } });
+    expect(await screen.findByText(/This monitor runs on zmc/, {}, { timeout: 5_000 })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Capture engine' })).not.toBeInTheDocument();
+  });
+
   it('asks what to look for first, and keeps the rest behind More settings', async () => {
     open({}, { skin });
     const form = await looksFor();
