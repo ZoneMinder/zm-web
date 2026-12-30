@@ -23,6 +23,18 @@ export interface components {
             types: components["schemas"]["ActionType"][];
         };
         /**
+         * @description A time of day a scheduled action runs at, on every day or on some days of
+         *     the week. In the server's time zone, as cron reads it.
+         */
+        ActionTime: {
+            /** @description 0 is Sunday and 6 Saturday. Empty or left out: every day. */
+            days_of_week?: number[];
+            /** Format: int32 */
+            hour: number;
+            /** Format: int32 */
+            minute: number;
+        };
+        /**
          * @description What the action does to the target monitor's device.
          * @enum {string}
          */
@@ -288,6 +300,41 @@ export interface components {
             max?: number | null;
             /** Format: int32 */
             min?: number | null;
+        };
+        /**
+         * @description A single camera discovered by WS-Discovery, projected for the API.
+         *
+         *     This is the de-duplicated, scope-decoded view of one `ProbeMatch`: the
+         *     stable endpoint reference, the transport addresses (`xaddrs`) where the
+         *     device's ONVIF services live, and the friendly identity fields parsed from
+         *     the device's advertised scopes.
+         */
+        CameraCandidate: {
+            /**
+             * @description Device endpoint reference (typically a `urn:uuid:…`); the stable logical
+             *     identity. May be empty if the device omitted it.
+             */
+            endpoint_reference: string;
+            /** @description Hardware/model string, parsed from the `hardware` scope, if advertised. */
+            hardware?: string | null;
+            /** @description Location string, parsed from the `location` scope, if advertised. */
+            location?: string | null;
+            /**
+             * Format: int32
+             * @description Id of an existing monitor matching this device (by ONVIF-URL / RTSP host),
+             *     if already onboarded. `None` ⇒ a new device the UI can offer to add.
+             */
+            monitor_id?: number | null;
+            /** @description Friendly device name, parsed from the `name` scope, if advertised. */
+            name?: string | null;
+            /** @description Device type tokens (e.g. `NetworkVideoTransmitter`). */
+            types: string[];
+            /**
+             * @description Transport addresses (the `XAddrs` list) — ONVIF service URLs such as
+             *     `http://192.168.1.10/onvif/device_service`. The first is the natural
+             *     `inspect` target.
+             */
+            xaddrs: string[];
         };
         /**
          * @description The program that captures a monitor.
@@ -1065,6 +1112,7 @@ export interface components {
         };
         CreateMonitorActionRequest: {
             action_type: components["schemas"]["ActionType"];
+            at?: components["schemas"]["ActionTime"] | null;
             /**
              * Format: int32
              * @description The sound to play, for `AudioPlay`; within the target control's
@@ -1075,8 +1123,8 @@ export interface components {
             enabled?: boolean | null;
             label?: string | null;
             /**
-             * @description Five-field cron spec (`30 22 * * *`), required when `trigger_on` is
-             *     `Schedule` and ignored otherwise. Standard fields with `*`, lists,
+             * @description Five-field cron spec (`30 22 * * *`). When `trigger_on` is `Schedule`,
+             *     give this or `at`; ignored otherwise. Standard fields with `*`, lists,
              *     ranges and steps; no names.
              */
             schedule?: string | null;
@@ -1781,7 +1829,10 @@ export interface components {
         CrontabStatus: {
             /** @description The lines in ZoneMinder's block, when installed. */
             lines: string[];
-            /** @description Why it was skipped or failed. */
+            /**
+             * @description Why it was skipped or failed, or which lines `crontab` refused when the
+             *     others were installed.
+             */
             message?: string | null;
             state: components["schemas"]["CrontabState"];
         };
@@ -1885,6 +1936,44 @@ export interface components {
             stream_id?: number | null;
             /** @description The model's description. */
             text: string;
+        };
+        /**
+         * @description Settings of a monitor's object detector, by zm-next's names for them. Each
+         *     one is optional. Their limits and texts are in the `decode_detect` schema
+         *     from `GET /zmnext/plugins`.
+         */
+        DetectionSettings: {
+            /** @description Class ids to report: places in the model's `class_names`. Empty: all. */
+            class_filter?: number[] | null;
+            /**
+             * Format: double
+             * @description 0 to 1.
+             */
+            conf_threshold?: number | null;
+            hw?: string | null;
+            /**
+             * Format: int32
+             * @description Side of the square picture the model gets. A model built for one size
+             *     takes only that, and brings it along when it is chosen.
+             */
+            input_size?: number | null;
+            /**
+             * Format: double
+             * @description 0: every picture.
+             */
+            max_fps?: number | null;
+            /** @description A model by name, one of `GET /zmnext/models`. Never a path. */
+            model_path?: string | null;
+            motion?: Record<string, never> | null;
+            motion_events?: boolean | null;
+            roi_motion?: boolean | null;
+            /**
+             * Format: double
+             * @description Seconds. 0: never.
+             */
+            still_after?: number | null;
+            /** @description `[0]` for the main stream, `[1]` for the second one. Empty: the smallest. */
+            stream_filter?: number[] | null;
         };
         /** @enum {string} */
         DeviceClass: "Camera" | "Speaker";
@@ -2627,6 +2716,78 @@ export interface components {
         };
         /** @enum {string} */
         Importance: "Normal" | "Less" | "Not";
+        /** @description One media profile resolved during [`inspect`], with its stream URI. */
+        InspectProfile: {
+            /** @description Video encoding (`H264`, `H265`, `JPEG`, …), if known. */
+            encoding?: string | null;
+            /**
+             * Format: int32
+             * @description Encoded video height in pixels, if known.
+             */
+            height?: number | null;
+            /** @description Human-readable profile name, if present. */
+            name?: string | null;
+            /**
+             * @description Resolved RTP-Unicast/RTSP stream URI for this profile, if the device
+             *     answered `GetStreamUri`. `None` when the lookup failed for this profile
+             *     (the rest of the inspection still succeeds).
+             */
+            stream_uri?: string | null;
+            /** @description Profile token (the handle used for subsequent Media calls). */
+            token: string;
+            /**
+             * Format: int32
+             * @description Encoded video width in pixels, if known.
+             */
+            width?: number | null;
+        };
+        /**
+         * @description Request to inspect a single ONVIF device by its service-endpoint URL,
+         *     retrieving device information and media profiles/stream URIs.
+         */
+        InspectRequest: {
+            /** @description ONVIF password for WS-Security authentication. */
+            password: string;
+            /**
+             * @description ONVIF username for WS-Security authentication. Empty string means the
+             *     device is queried unauthenticated.
+             */
+            username: string;
+            /**
+             * @description ONVIF device-service endpoint URL (the `XAddr` surfaced by a probe, e.g.
+             *     `http://192.168.1.50/onvif/device_service`). Restricted to camera URL
+             *     schemes to prevent SSRF.
+             */
+            xaddr: string;
+        };
+        /** @description Result of inspecting a single device: identity plus its media profiles. */
+        InspectResult: {
+            /** @description The device-service XAddr that was inspected. */
+            device_service: string;
+            /** @description Events service XAddr, if advertised. */
+            events_service?: string | null;
+            /** @description Firmware version, if reported. */
+            firmware_version?: string | null;
+            /** @description Hardware identifier, if reported. */
+            hardware_id?: string | null;
+            /** @description Device manufacturer, if reported. */
+            manufacturer?: string | null;
+            /** @description Resolved Media service XAddr, if the device advertises one. */
+            media_service?: string | null;
+            /** @description Device model, if reported. */
+            model?: string | null;
+            /**
+             * Format: int32
+             * @description Id of an existing monitor matching this device, if already onboarded.
+             */
+            monitor_id?: number | null;
+            /** @description The device's media profiles, each with its resolved stream URI. */
+            profiles: components["schemas"]["InspectProfile"][];
+            /** @description PTZ service XAddr, if advertised. */
+            ptz_service?: string | null;
+            /** @description Hardware serial number, if reported. */
+            serial_number?: string | null;
+        };
         /**
          * @description A permission level, ordered `None < View < Edit < Create`.
          *
@@ -3059,6 +3220,36 @@ export interface components {
             /** Format: int32 */
             target_monitor_id: number;
             trigger_on?: components["schemas"]["TriggerOn"] | null;
+        };
+        /** @description A monitor's detector settings, by layer. */
+        MonitorDetectionResponse: {
+            /**
+             * @description The settings this monitor's detector takes, by name. Fewer for a monitor
+             *     with privacy zones, which runs another detector, and where zm-next is
+             *     older. `settings` keeps the others, which do nothing for now.
+             */
+            applies: string[];
+            /**
+             * @description What it has without `settings`, from the server's configuration and the
+             *     monitor's analysis FPS limit.
+             */
+            defaults: components["schemas"]["DetectionSettings"];
+            /**
+             * @description What the detector runs with: `defaults` with `settings` on top. A setting
+             *     in neither has the default in zm-next's schema. Filled in as well for a
+             *     monitor that doesn't detect now.
+             */
+            effective: components["schemas"]["DetectionSettings"];
+            /**
+             * @description Whether these settings are the ones that count. False for a monitor that
+             *     isn't on zm-next, and for one with a stored pipeline, which has settings
+             *     of its own.
+             */
+            in_use: boolean;
+            /** Format: int32 */
+            monitor_id: number;
+            /** @description What was set for this monitor. */
+            settings: components["schemas"]["DetectionSettings"];
         };
         MonitorEventAudit: {
             /** Format: int64 */
@@ -3505,6 +3696,31 @@ export interface components {
             /** Format: int32 */
             id: number;
             name?: string | null;
+        };
+        /**
+         * @description Request to onboard a discovered ONVIF device as a new monitor: inspect it,
+         *     pick a media profile's RTSP stream URI, and create an `Ffmpeg` monitor with
+         *     the device's ONVIF service URL + credentials.
+         */
+        OnboardRequest: {
+            /** @description Monitor name; defaults to the device model, else "ONVIF Camera". */
+            name?: string | null;
+            /** @description ONVIF password for WS-Security. */
+            password: string;
+            /**
+             * @description Media profile token to use. When omitted, the first profile with a
+             *     resolved RTSP stream URI is chosen.
+             */
+            profile_token?: string | null;
+            /**
+             * Format: int32
+             * @description Storage id for recordings; defaults to the lowest configured storage (1).
+             */
+            storage_id?: number | null;
+            /** @description ONVIF username for WS-Security; empty for unauthenticated devices. */
+            username: string;
+            /** @description ONVIF device-service endpoint URL (the probed `XAddr`). SSRF-gated. */
+            xaddr: string;
         };
         /** @enum {string} */
         Orientation: "ROTATE_0" | "ROTATE_90" | "ROTATE_180" | "ROTATE_270" | "FLIP_HORI" | "FLIP_VERT";
@@ -4103,6 +4319,19 @@ export interface components {
             telemetry?: boolean | null;
         };
         /**
+         * @description Request to run a WS-Discovery multicast probe for ONVIF devices on the local
+         *     network.
+         */
+        ProbeRequest: {
+            /**
+             * Format: int64
+             * @description How long, in milliseconds, to wait for `ProbeMatch` responses before
+             *     returning the collected candidates. Bounded to keep the request from
+             *     holding a connection open indefinitely.
+             */
+            timeout_ms: number;
+        };
+        /**
          * @description State of a managed daemon process.
          * @enum {string}
          */
@@ -4433,6 +4662,8 @@ export interface components {
         SearchCitation: {
             /** Format: int64 */
             event_id: number;
+            /** Format: int32 */
+            monitor_id: number;
             /**
              * Format: float
              * @description Relevance score (reranker score when reranking is on, else the RRF score;
@@ -4492,15 +4723,19 @@ export interface components {
              *     client renders the citations directly.
              */
             answer?: string | null;
-            /** @description Resolved vector backend (diagnostic): `mariadb` | `sqlite` | `none`. */
+            approximate_count?: components["schemas"]["SearchApproximateCount"] | null;
+            /** @description Resolved vector backend (diagnostic): `mariadb`. */
             backend: string;
             /** @description The retrieved events. */
             citations: components["schemas"]["SearchCitation"][];
             /**
              * Format: int64
-             * @description Exact count from the SQL count tool for "how many …" queries; else `null`.
+             * @description For "how many …" queries, how many events match everything the query
+             *     asks. It counts events, not the objects in them. `null` for other
+             *     queries, and when `approximate_count` is there instead.
              */
             count?: number | null;
+            understood?: components["schemas"]["SearchUnderstood"] | null;
         };
         ServerResponse: {
             /**
@@ -5392,6 +5627,7 @@ export interface components {
         };
         UpdateMonitorActionRequest: {
             action_type?: components["schemas"]["ActionType"] | null;
+            at?: components["schemas"]["ActionTime"] | null;
             /**
              * Format: int32
              * @description `null` clears it; omit to leave it unchanged.
@@ -5400,8 +5636,8 @@ export interface components {
             enabled?: boolean | null;
             label?: string | null;
             /**
-             * @description See [`CreateMonitorActionRequest::schedule`]; required when the action
-             *     is, or becomes, `Schedule` and has none yet.
+             * @description See [`CreateMonitorActionRequest::schedule`]; this or `at` is required
+             *     when the action is, or becomes, `Schedule` and has none yet.
              */
             schedule?: string | null;
             /** Format: int32 */
@@ -6196,6 +6432,45 @@ export interface components {
             /** @description zm-next version and commit from the hello. */
             zm_next_version?: string | null;
         };
+        /** @description A detection model on this server. */
+        ZmNextModel: {
+            /** @description A class's id is its place in the list. `null` when unknown. */
+            class_names?: string[] | null;
+            /**
+             * Format: int32
+             * @description Side of the square picture it takes, or `null` when it takes any size or
+             *     doesn't say.
+             */
+            input_size?: number | null;
+            /**
+             * @description What to call it, in detector settings and in a pipeline's
+             *     `{"$model": "<name>"}`.
+             */
+            name: string;
+            /**
+             * Format: int64
+             * @description Bytes.
+             */
+            size?: number | null;
+        };
+        ZmNextModelsResponse: {
+            models: components["schemas"]["ZmNextModel"][];
+        };
+        ZmNextPlugin: {
+            kind: string;
+            /**
+             * @description The JSON Schema of the plugin's settings, as zm-next wrote it. zm-api adds
+             *     `x-server: true` to a setting it won't take from a client.
+             */
+            schema: Record<string, never>;
+            version?: string | null;
+        };
+        /** @description The plugins a pipeline can be built from. */
+        ZmNextPluginsResponse: {
+            plugins: components["schemas"]["ZmNextPlugin"][];
+            /** @description `null` when zm-next doesn't say and no worker is running. */
+            zm_next_version?: string | null;
+        };
         /** @description A monitor's zm-next worker, as the daemon manager sees it. */
         ZmNextWorkerStatusResponse: {
             /**
@@ -6331,257 +6606,106 @@ export interface components {
             type: string;
             units: string;
         };
-        /**
-         * @description A single camera discovered by WS-Discovery, projected for the API.
-         *
-         *     This is the de-duplicated, scope-decoded view of one `ProbeMatch`: the
-         *     stable endpoint reference, the transport addresses (`xaddrs`) where the
-         *     device's ONVIF services live, and the friendly identity fields parsed from
-         *     the device's advertised scopes.
-         */
-        CameraCandidate: {
-            /**
-             * @description Device endpoint reference (typically a `urn:uuid:…`); the stable logical
-             *     identity. May be empty if the device omitted it.
-             */
-            endpoint_reference: string;
-            /** @description Hardware/model string, parsed from the `hardware` scope, if advertised. */
-            hardware?: string | null;
-            /** @description Location string, parsed from the `location` scope, if advertised. */
-            location?: string | null;
-            /**
-             * Format: int32
-             * @description Id of an existing monitor matching this device (by ONVIF-URL / RTSP host),
-             *     if already onboarded. `None` ⇒ a new device the UI can offer to add.
-             */
-            monitor_id?: number | null;
-            /** @description Friendly device name, parsed from the `name` scope, if advertised. */
-            name?: string | null;
-            /** @description Device type tokens (e.g. `NetworkVideoTransmitter`). */
-            types: string[];
-            /**
-             * @description Transport addresses (the `XAddrs` list) — ONVIF service URLs such as
-             *     `http://192.168.1.10/onvif/device_service`. The first is the natural
-             *     `inspect` target.
-             */
-            xaddrs: string[];
+        /** @description The 503 of the search endpoints: the usual error, and why search is off. */
+        SearchOffResponse: components["schemas"]["AppResponseError"] & {
+            /** @description Why event search is off, in plain words. */
+            reason: string;
         };
-        /**
-         * @description Request to run a WS-Discovery multicast probe for ONVIF devices on the local
-         *     network.
-         */
-        ProbeRequest: {
+        /** @description A count that doesn't answer the question as asked. */
+        SearchApproximateCount: {
             /**
              * Format: int64
-             * @description How long, in milliseconds, to wait for `ProbeMatch` responses before
-             *     returning the collected candidates. Bounded to keep the request from
-             *     holding a connection open indefinitely.
+             * @description How many events match `understood` and the filters of the request.
              */
-            timeout_ms: number;
+            count: number;
+            /**
+             * @description The words of the query it leaves out.
+             * @example [
+             *       "red"
+             *     ]
+             */
+            ignored: string[];
+            /** @description Whether older events that it would cover are still being indexed. */
+            indexing: boolean;
         };
-        /**
-         * @description Request to onboard a discovered ONVIF device as a new monitor: inspect it,
-         *     pick a media profile's RTSP stream URI, and create an `Ffmpeg` monitor with
-         *     the device's ONVIF service URL + credentials.
-         */
-        OnboardRequest: {
-            /** @description Monitor name; defaults to the device model, else "ONVIF Camera". */
-            name?: string | null;
-            /** @description ONVIF password for WS-Security. */
-            password: string;
+        /** @description The filter the words of a query were read as. */
+        SearchUnderstood: {
             /**
-             * @description Media profile token to use. When omitted, the first profile with a
-             *     resolved RTSP stream URI is chosen.
+             * @description The object classes looked for.
+             * @example [
+             *       "car"
+             *     ]
              */
-            profile_token?: string | null;
-            /**
-             * Format: int32
-             * @description Storage id for recordings; defaults to the lowest configured storage (1).
-             */
-            storage_id?: number | null;
-            /** @description ONVIF username for WS-Security; empty for unauthenticated devices. */
-            username: string;
-            /** @description ONVIF device-service endpoint URL (the probed `XAddr`). SSRF-gated. */
-            xaddr: string;
-        };
-        /** @description Result of inspecting a single device: identity plus its media profiles. */
-        InspectResult: {
-            /** @description The device-service XAddr that was inspected. */
-            device_service: string;
-            /** @description Events service XAddr, if advertised. */
-            events_service?: string | null;
-            /** @description Firmware version, if reported. */
-            firmware_version?: string | null;
-            /** @description Hardware identifier, if reported. */
-            hardware_id?: string | null;
-            /** @description Device manufacturer, if reported. */
-            manufacturer?: string | null;
-            /** @description Resolved Media service XAddr, if the device advertises one. */
-            media_service?: string | null;
-            /** @description Device model, if reported. */
-            model?: string | null;
-            /**
-             * Format: int32
-             * @description Id of an existing monitor matching this device, if already onboarded.
-             */
-            monitor_id?: number | null;
-            /** @description The device's media profiles, each with its resolved stream URI. */
-            profiles: components["schemas"]["InspectProfile"][];
-            /** @description PTZ service XAddr, if advertised. */
-            ptz_service?: string | null;
-            /** @description Hardware serial number, if reported. */
-            serial_number?: string | null;
-        };
-        /** @description One media profile resolved during [`inspect`], with its stream URI. */
-        InspectProfile: {
-            /** @description Video encoding (`H264`, `H265`, `JPEG`, …), if known. */
-            encoding?: string | null;
-            /**
-             * Format: int32
-             * @description Encoded video height in pixels, if known.
-             */
-            height?: number | null;
-            /** @description Human-readable profile name, if present. */
-            name?: string | null;
-            /**
-             * @description Resolved RTP-Unicast/RTSP stream URI for this profile, if the device
-             *     answered `GetStreamUri`. `None` when the lookup failed for this profile
-             *     (the rest of the inspection still succeeds).
-             */
-            stream_uri?: string | null;
-            /** @description Profile token (the handle used for subsequent Media calls). */
-            token: string;
-            /**
-             * Format: int32
-             * @description Encoded video width in pixels, if known.
-             */
-            width?: number | null;
-        };
-        /**
-         * @description Request to inspect a single ONVIF device by its service-endpoint URL,
-         *     retrieving device information and media profiles/stream URIs.
-         */
-        InspectRequest: {
-            /** @description ONVIF password for WS-Security authentication. */
-            password: string;
-            /**
-             * @description ONVIF username for WS-Security authentication. Empty string means the
-             *     device is queried unauthenticated.
-             */
-            username: string;
-            /**
-             * @description ONVIF device-service endpoint URL (the `XAddr` surfaced by a probe, e.g.
-             *     `http://192.168.1.50/onvif/device_service`). Restricted to camera URL
-             *     schemes to prevent SSRF.
-             */
-            xaddr: string;
-        };
-        /**
-         * @description Settings of a monitor's object detector, by zm-next's names for them. Each
-         *     one is optional. Their limits and texts are in the `decode_detect` schema
-         *     from `GET /zmnext/plugins`.
-         */
-        DetectionSettings: {
-            /** @description Class ids to report: places in the model's `class_names`. Empty: all. */
-            class_filter?: number[] | null;
-            /**
-             * Format: double
-             * @description 0 to 1.
-             */
-            conf_threshold?: number | null;
-            hw?: string | null;
-            /**
-             * Format: int32
-             * @description Side of the square picture the model gets. A model built for one size
-             *     takes only that, and brings it along when it is chosen.
-             */
-            input_size?: number | null;
-            /**
-             * Format: double
-             * @description 0: every picture.
-             */
-            max_fps?: number | null;
-            /** @description A model by name, one of `GET /zmnext/models`. Never a path. */
-            model_path?: string | null;
-            motion?: Record<string, never> | null;
-            motion_events?: boolean | null;
-            roi_motion?: boolean | null;
-            /**
-             * Format: double
-             * @description Seconds. 0: never.
-             */
-            still_after?: number | null;
-            /** @description `[0]` for the main stream, `[1]` for the second one. Empty: the smallest. */
-            stream_filter?: number[] | null;
-        };
-        /** @description A monitor's detector settings, by layer. */
-        MonitorDetectionResponse: {
-            /**
-             * @description The settings this monitor's detector takes, by name. Fewer for a monitor
-             *     with privacy zones, which runs another detector, and where zm-next is
-             *     older. `settings` keeps the others, which do nothing for now.
-             */
-            applies: string[];
-            /**
-             * @description What it has without `settings`, from the server's configuration and the
-             *     monitor's analysis FPS limit.
-             */
-            defaults: components["schemas"]["DetectionSettings"];
-            /**
-             * @description What the detector runs with: `defaults` with `settings` on top. A setting
-             *     in neither has the default in zm-next's schema. Filled in as well for a
-             *     monitor that doesn't detect now.
-             */
-            effective: components["schemas"]["DetectionSettings"];
-            /**
-             * @description Whether these settings are the ones that count. False for a monitor that
-             *     isn't on zm-next, and for one with a stored pipeline, which has settings
-             *     of its own.
-             */
-            in_use: boolean;
-            /** Format: int32 */
-            monitor_id: number;
-            /** @description What was set for this monitor. */
-            settings: components["schemas"]["DetectionSettings"];
-        };
-        /** @description A detection model on this server. */
-        ZmNextModel: {
-            /** @description A class's id is its place in the list. `null` when unknown. */
-            class_names?: string[] | null;
-            /**
-             * Format: int32
-             * @description Side of the square picture it takes, or `null` when it takes any size or
-             *     doesn't say.
-             */
-            input_size?: number | null;
-            /**
-             * @description What to call it, in detector settings and in a pipeline's
-             *     `{"$model": "<name>"}`.
-             */
-            name: string;
+            classes?: string[];
             /**
              * Format: int64
-             * @description Bytes.
+             * @description The first second of the time range, epoch seconds. It is worked out in
+             *     the server's timezone.
              */
-            size?: number | null;
-        };
-        ZmNextModelsResponse: {
-            models: components["schemas"]["ZmNextModel"][];
-        };
-        ZmNextPlugin: {
-            kind: string;
+            from?: number | null;
             /**
-             * @description The JSON Schema of the plugin's settings, as zm-next wrote it. zm-api adds
-             *     `x-server: true` to a setting it won't take from a client.
+             * @description The words, to show the user.
+             * @example cars, yesterday
              */
-            schema: Record<string, never>;
-            version?: string | null;
+            text: string;
+            /**
+             * Format: int64
+             * @description The last second of the time range, epoch seconds.
+             */
+            to?: number | null;
         };
-        /** @description The plugins a pipeline can be built from. */
-        ZmNextPluginsResponse: {
-            plugins: components["schemas"]["ZmNextPlugin"][];
-            /** @description `null` when zm-next doesn't say and no worker is running. */
-            zm_next_version?: string | null;
+        /** @description How far the indexing of older events is. */
+        BackfillProgress: {
+            /**
+             * Format: int64
+             * @description Until then, how far back it has come: the start of an event, epoch
+             *     seconds.
+             */
+            back_to?: number | null;
+            /**
+             * @description Whether every event has been looked at since zm-api started. Only new
+             *     ones are looked for after that.
+             */
+            complete: boolean;
+            /**
+             * Format: int64
+             * @description How many of those are in the index.
+             */
+            indexed: number;
+            /** @description What it waits for, in the `waiting` state. */
+            problem?: string | null;
+            /**
+             * Format: int64
+             * @description How many could not be indexed since zm-api started. The log names them.
+             */
+            skipped: number;
+            /**
+             * Format: int64
+             * @description When indexing started, epoch seconds.
+             */
+            started_at?: number | null;
+            state: components["schemas"]["BackfillState"];
+            /**
+             * Format: int64
+             * @description Finished events that have text.
+             */
+            total: number;
+            /**
+             * Format: int64
+             * @description When this last changed, epoch seconds.
+             */
+            updated_at?: number | null;
+        };
+        /** @enum {string} */
+        BackfillState: "off" | "running" | "waiting" | "done";
+        /** @description Response for `GET /api/v3/search/status`. */
+        SearchStatusResponse: {
+            /** @description Resolved vector backend: `mariadb` | `none`. */
+            backend: string;
+            /** @description Whether event search can be used. */
+            enabled: boolean;
+            /** @description Why it is off. Absent when it is on. */
+            reason?: string | null;
         };
     };
     responses: never;
