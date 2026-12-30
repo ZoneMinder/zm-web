@@ -230,12 +230,14 @@ describe('choosing who stays visible', () => {
     // zm-api refuses the session's own token in these addresses.
     await waitFor(() => expect(within(first).getByRole('img')).toHaveAttribute('src', expect.stringMatching(/\/events\/101\/redactions\/1\/frames\/frame-1\.jpg\?st=media-1$/)));
     // Only by keyboard from here: a number, then the button.
+    expect(screen.queryByText(/right beside somebody you keep/)).not.toBeInTheDocument();
     within(first).getByRole('checkbox', { name: 'Number 2, Person, 0:01 to 0:09' }).focus();
     await user.keyboard(' ');
     // The same number in another picture is the same choice.
     const second = screen.getByRole('group', { name: 'At 0:08' });
     expect(within(second).getByRole('checkbox', { name: /^Number 2,/ })).toBeChecked();
     expect(screen.getByText('Stays visible: 2')).toBeInTheDocument();
+    expect(screen.getByText(/right beside somebody you keep/)).toBeInTheDocument();
 
     await user.click(await make());
     await waitFor(() => expect(asked.at(-1)?.body).toEqual({

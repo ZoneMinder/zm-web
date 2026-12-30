@@ -235,6 +235,11 @@ function Found({ s, eventId, jobId, found }: { s: RedactPageState; eventId: numb
           {s.keep.length > 0 ? t('Stays visible: {{numbers}}', { numbers: s.keep.join(', ') }) : t('Nobody stays visible.')}
         </p>
       )}
+      {s.keep.length > 0 && (
+        <p className={hint}>
+          {t('Somebody who walks right beside somebody you keep can stay visible too. Look for that when you check the copy.')}
+        </p>
+      )}
       {larger && (
         <Modal isOpen onClose={() => setLarger(null)} title={t('At {{time}}', { time: clock(larger.seconds) })} size="full">
           {still(larger, true)}
