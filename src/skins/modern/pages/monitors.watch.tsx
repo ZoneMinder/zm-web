@@ -565,7 +565,7 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
     <Panel title={t('Details')} icon={<Info size={16} />}>
       <dl className="space-y-1.5 text-sm">
         <Row label={t('Resolution')} value={`${monitor.width}x${monitor.height}`} mono />
-        <Row label={t('Colour depth')} value={t('{{bits}} bit color', { bits: monitor.colours })} />
+        <Row label={t('Colour depth')} value={t('{{bits}} bit color', { bits: monitor.colours * 8 })} />
         <Row label={t('Type')} value={monitor.type || t('Unknown')} />
         <Row
           label={t('Source')}

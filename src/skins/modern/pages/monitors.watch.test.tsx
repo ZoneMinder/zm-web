@@ -109,7 +109,7 @@ describe('modern Watch page', () => {
 
     // Info cards — resolution, type and storage come straight off the record.
     expect(screen.getByText('1920x1080')).toBeInTheDocument();
-    expect(screen.getByText('4 bit color')).toBeInTheDocument();
+    expect(screen.getByText('32 bit color')).toBeInTheDocument();
     expect(screen.getByText('Ffmpeg')).toBeInTheDocument();
     expect(screen.getByText('ID: 1')).toBeInTheDocument();
     expect(screen.getByText('Server: Local')).toBeInTheDocument();

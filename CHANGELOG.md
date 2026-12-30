@@ -74,6 +74,8 @@ silently doing nothing.
   only "Enabled" or "Disabled".
 - The watch page says "Alarm forced" only after you forced one. It lit up for
   every detection.
+- The watch page gives the colour depth in bits. It said "4 bit color" for a
+  32 bit picture.
 - A live picture that stops says so. The watch page, the console, montage and
   cycle say "No picture since 08:41:20" on the picture instead of LIVE, on
   every player and both engines, and on zm-next they say why. Before, the last
