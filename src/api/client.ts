@@ -303,22 +303,20 @@ async function networkFetch(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
+function urlWithParams(endpoint: string, params?: Record<string, string | number | boolean | undefined>): string {
+  const url = new URL(`${API_BASE}${endpoint}`, window.location.origin);
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value !== undefined) url.searchParams.append(key, String(value));
+  }
+  return url.toString();
+}
+
 export async function apiGet<T>(
   endpoint: string,
   params?: Record<string, string | number | boolean | undefined>,
   signal?: AbortSignal,
 ): Promise<T> {
-  const url = new URL(`${API_BASE}${endpoint}`, window.location.origin);
-
-  if (params) {
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined) {
-        url.searchParams.append(key, String(value));
-      }
-    });
-  }
-
-  const response = await authedFetch(url.toString(), {
+  const response = await authedFetch(urlWithParams(endpoint, params), {
     method: 'GET',
     headers: { 'Content-Type': 'application/json' },
     signal,
@@ -391,21 +389,30 @@ export async function apiEventStream(
   }
 }
 
-/**
- * POST and take the body back as a file (`application/zip`, video). Errors
- * come through `handleResponse` like every other call; a 2xx is returned as
- * a Blob with the server's `Content-Disposition` filename when it sent one.
- */
-export async function apiPostBlob<T>(endpoint: string, data?: T): Promise<{ blob: Blob; filename: string | null }> {
-  const response = await authedFetch(`${API_BASE}${endpoint}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: data ? JSON.stringify(data) : undefined,
-  });
+/** A response's body as a file, with the server's `Content-Disposition` name when it sent one. */
+async function readFile(response: Response): Promise<{ blob: Blob; filename: string | null }> {
   if (!response.ok) await handleResponse<never>(response);
   const disposition = response.headers.get('content-disposition') ?? '';
   const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
   return { blob: await response.blob(), filename: m ? decodeURIComponent(m[1]) : null };
+}
+
+/** GET a file (CSV). The session goes in a header, so it stays out of the URL. */
+export async function apiGetBlob(
+  endpoint: string,
+  params?: Record<string, string | number | boolean | undefined>,
+): Promise<{ blob: Blob; filename: string | null }> {
+  return readFile(await authedFetch(urlWithParams(endpoint, params), { method: 'GET' }));
+}
+
+/** POST and take the body back as a file (`application/zip`, video). Errors
+ *  come through `handleResponse` like every other call. */
+export async function apiPostBlob<T>(endpoint: string, data?: T): Promise<{ blob: Blob; filename: string | null }> {
+  return readFile(await authedFetch(`${API_BASE}${endpoint}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: data ? JSON.stringify(data) : undefined,
+  }));
 }
 
 export async function apiPatch<T, R = T>(endpoint: string, data: T): Promise<R> {

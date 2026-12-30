@@ -443,6 +443,8 @@ const searchIsOff = () => HttpResponse.json(
 );
 
 const events: HttpHandler[] = [
+  // A zm-api from before the audit log; a test that wants one overrides this.
+  http.get(`${API}/audit`, () => HttpResponse.json({ kind: 'NOT_FOUND', error_message: 'not found', code: null, details: [] }, { status: 404 })),
   http.get(`${API}/search`, searchIsOff),
   http.get(`${API}/search/index`, searchIsOff),
   http.get(`${API}/search/status`, () => HttpResponse.json({ enabled: false, backend: 'none', reason: SEARCH_OFF })),
