@@ -101,7 +101,8 @@ export function ClassicTopNav() {
   const logState = useLogState(can('system', 'View') && items.some((i) => i.to === '/logs'));
 
   const isActive = (to: string) =>
-    to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
+    // A whole path segment: /montage must not light up on /montagereview.
+    to === '/' ? location.pathname === '/' : location.pathname === to || location.pathname.startsWith(`${to}/`);
 
   const handleLogout = async () => {
     setLogoutOpen(false);
