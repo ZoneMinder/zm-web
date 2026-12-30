@@ -68,6 +68,8 @@ silently doing nothing.
   40 px wide.
 - On a phone, the watch page's Unmute, Fullscreen, Stop and Edit configuration
   buttons can be reached. They lay past the edge of the screen.
+- The event page on a phone shows its details below the picture. They stood
+  beside it and left it a third of the screen.
 - A live picture that stops says so. The watch page, the console, montage and
   cycle say "No picture since 08:41:20" on the picture instead of LIVE, on
   every player and both engines, and on zm-next they say why. Before, the last

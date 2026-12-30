@@ -627,11 +627,11 @@ describe('EventDetailPage — stats panel toggle', () => {
     await mount();
     await waitFor(() => expect(screen.getByText('Event 100')).toBeInTheDocument());
     const videoColumn = () => document.querySelector('video')!.closest('[class*="col-span-"]')!;
-    expect(videoColumn()).toHaveClass('col-span-8');
+    expect(videoColumn()).toHaveClass('md:landscape:col-span-8');
     expect(screen.getByRole('heading', { name: 'Event Details' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Hide Stats' }));
-    expect(videoColumn()).toHaveClass('col-span-12');
+    expect(videoColumn()).not.toHaveClass('md:landscape:col-span-8');
     expect(screen.queryByRole('heading', { name: 'Event Details' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Technical' })).toBeNull();
     // Tags and the actions stay, as legacy keeps its tag input.

@@ -324,19 +324,23 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
           )}
 
           <div className="flex-1 min-h-0 overflow-auto p-3 grid grid-cols-12 gap-3 items-start">
-            {/* Video Player - 8 columns, or the whole width with the stats hidden */}
-            <div className={clsx('space-y-3', showStats ? 'col-span-8' : 'col-span-12')}>
+            {/* Video Player - 8 columns, or the whole width with the stats
+                hidden. A phone or an upright screen has no room beside it, so
+                the details follow below, as on the watch page. */}
+            <div className={clsx('space-y-3 col-span-12', showStats && 'md:landscape:col-span-8')}>
               {/* The player fits the frame in both directions: a portrait
                   camera used to run off the bottom of the page because only
                   the width was constrained. */}
               <FitBox
                 aspect={videoContainerW / videoContainerH}
                 maxWidth={playerMaxWidthPx}
-                className="h-[calc(100vh-14rem)] min-h-64"
+                height={`min(100vh - 14rem, 100vw / ${videoContainerW / videoContainerH})`}
+                className="min-h-64"
               >
                 <div
                   ref={playerRef}
                   dir="ltr"
+                  data-testid="event-player"
                   className="group relative w-full h-full bg-black overflow-hidden"
                 >
                   {/* Gesture surface: pinch, trackpad-pinch and drag-to-pan
@@ -712,7 +716,9 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
                 tag input when `#eventStatsDetails` goes (`showEventStats`). */}
             <div
               data-testid="event-sidebar"
-              className={showStats ? 'col-span-4 space-y-3' : 'col-span-12 grid grid-cols-2 gap-3 items-start'}
+              className={clsx('col-span-12', showStats ? 'md:landscape:col-span-4 space-y-3' : 'grid gap-3 items-start')}
+              // Two columns, or one where two would be narrower than a card.
+              style={showStats ? undefined : { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, max(16rem, 40%)), 1fr))' }}
             >
               {showStats && (<>
               {/* Event Details */}

@@ -177,6 +177,21 @@ test.describe('Mobile (390 px)', () => {
     }
   });
 
+  test('modern: an event has its details below the picture @route:events.detail', async ({ loggedInPage: page }) => {
+    await gotoSkin(page, `/events/${SEED.events.withFrames[0]}`, 'modern');
+    const picture = page.getByTestId('event-player');
+    const details = page.getByTestId('event-sidebar');
+    await expect(details).toBeVisible();
+    await expect.poll(async () => (await picture.boundingBox())!.width).toBeGreaterThan(350);
+    const box = (await picture.boundingBox())!;
+    const below = (await details.boundingBox())!;
+    expect(below.y).toBeGreaterThan(box.y + box.height);
+    expect(below.width).toBeGreaterThan(350);
+    // Its region is hardly taller than the picture, or the page opens on a void.
+    const region = await picture.evaluate((el) => el.parentElement!.parentElement!.clientHeight);
+    expect(region - box.height).toBeLessThan(60);
+  });
+
   for (const skin of SKINS) {
     test(`${skin}: a picture that stopped says so inside the picture @route:monitors.watch`, async ({ loggedInPage: page }) => {
       test.skip(!(await withCamera(page)), 'no canvas streams in this browser');
