@@ -107,6 +107,19 @@ describe('usePictureStopped', () => {
     expect(result.current).toMatchObject({ since: null });
   });
 
+  it('does not take a player that starts counting again for a new picture', () => {
+    let count = 0;
+    const { result } = render(() => count);
+    for (let i = 0; i < 10; i += 1) { count += 10; pass(S); }
+    pass(3 * S);
+    count = 0;
+    pass(4 * S);
+    expect(result.current).not.toBeNull();
+    count = 5;
+    pass(S);
+    expect(result.current).toBeNull();
+  });
+
   it('does not count the time a player is paused', () => {
     const cam = camera();
     const { result } = render(cam.read);
@@ -162,8 +175,10 @@ describe('usePictureStopped', () => {
 });
 
 describe('videoPicture', () => {
-  function video(props: { paused?: boolean; currentTime?: number; frames?: number }) {
+  function video(props: { paused?: boolean; currentTime?: number; frames?: number; readyState?: number; error?: object }) {
     const el = document.createElement('video');
+    Object.defineProperty(el, 'readyState', { value: props.readyState ?? 0 });
+    Object.defineProperty(el, 'error', { value: props.error ?? null });
     Object.defineProperty(el, 'paused', { value: props.paused ?? false });
     Object.defineProperty(el, 'currentTime', { value: props.currentTime ?? 0 });
     if (props.frames != null) {
@@ -186,8 +201,14 @@ describe('videoPicture', () => {
     expect(videoPicture(video({ currentTime: 5.5, frames: 0 }))).toBe(5.5);
   });
 
+  // hls.js after a decode error: paused, though nobody pressed Pause.
+  it('goes on counting for a player that paused because it failed or is empty', () => {
+    expect(videoPicture(video({ paused: true, frames: 43, readyState: 4, error: {} }))).toBe(43);
+    expect(videoPicture(video({ paused: true, frames: 0, readyState: 0 }))).toBe(0);
+  });
+
   it('says nothing about a paused or missing player', () => {
-    expect(videoPicture(video({ paused: true, frames: 43 }))).toBeNull();
+    expect(videoPicture(video({ paused: true, frames: 43, readyState: 4 }))).toBeNull();
     expect(videoPicture(null)).toBeNull();
   });
 });

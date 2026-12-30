@@ -18,7 +18,7 @@ export interface StoppedPicture { since: number | null }
 
 /**
  * Whether a live view has stopped, or null while pictures come. `picture` is asked once a second for a number that
- * changes with every picture, or null for "don't count this" (paused). Time
+ * grows with every picture, or null for "don't count this" (paused). Time
  * in a hidden tab isn't counted either. A change of `source` starts afresh.
  */
 export function usePictureStopped(active: boolean, source: number | string, picture: () => number | null): StoppedPicture | null {
@@ -39,6 +39,8 @@ export function usePictureStopped(active: boolean, source: number | string, pict
         if (!warned) lastAt = now;
         return;
       }
+      // A count that fell is a player that started again, not a picture.
+      if (last !== null && seen < last) last = seen;
       // Nothing shown yet is no picture.
       if (seen !== (last ?? 0)) {
         if (last !== null) gaps.push(now - lastAt);
@@ -72,6 +74,8 @@ export function usePictureStopped(active: boolean, source: number | string, pict
  * a WebRTC stream's only in a property of its own.
  */
 export function videoPicture(video: (HTMLVideoElement & { mozPaintedFrames?: number }) | null): number | null {
-  if (!video || video.paused) return null;
+  if (!video) return null;
+  // Paused by hand. One that paused with an error, or empty, has stopped.
+  if (video.paused && !video.error && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return null;
   return video.getVideoPlaybackQuality?.().totalVideoFrames || video.mozPaintedFrames || video.currentTime;
 }
