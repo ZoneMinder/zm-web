@@ -65,6 +65,8 @@ const ANCHORS: Record<PageKey, Anchor> = {
   'events.results': (p) => p.getByRole('heading', { name: 'This server keeps no findings' }).or(p.getByRole('navigation', { name: 'Kind of finding' })),
   // Whether there is a log depends on the zm-api; activity.spec.ts covers both.
   activity: (p) => p.getByRole('heading', { name: 'No activity log on this server' }).or(p.getByRole('region', { name: 'Entries' })),
+  // Older zm-api builds make no redacted copies and say so; redact.spec.ts covers them filled in.
+  'events.redact': (p) => p.getByRole('heading', { name: 'This server can\'t make redacted copies' }).or(p.getByRole('button', { name: 'Make the copy' })),
   'events.export': (p) => p.getByTestId('export-events'),
   timeline: (p) => p.getByTestId('timeline-chart'),
   filters: (p) => p.getByRole('button', { name: /add condition/i }).first(),
@@ -116,7 +118,7 @@ const ANCHORS: Record<PageKey, Anchor> = {
 };
 
 /** Pages classic knowingly takes from modern: the list in `src/skins/registry.test.ts`. */
-const CLASSIC_BORROWS: PageKey[] = ['events.search', 'events.results', 'activity'];
+const CLASSIC_BORROWS: PageKey[] = ['events.search', 'events.results', 'events.redact', 'activity'];
 
 // Nothing here writes to the stack, so its tests run side by side instead of
 // one after another on a single worker.

@@ -19,6 +19,7 @@ const PAGES: Array<{ key: string; path: string; tag: string }> = [
   { key: 'search', path: '/events/search', tag: '@route:events.search' },
   { key: 'findings', path: '/events/results', tag: '@route:events.results' },
   { key: 'activity', path: '/activity', tag: '@route:activity' },
+  { key: 'redact', path: `/events/${SEED.events.withFrames[1]}/redact`, tag: '@route:events.redact' },
   { key: 'watch', path: `/monitors/${SEED.monitors.frontDoor}`, tag: '@route:monitors.watch' },
   { key: 'settings', path: '/settings', tag: '@route:settings.options' },
 ];

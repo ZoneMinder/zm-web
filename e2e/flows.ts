@@ -127,6 +127,7 @@ export const FLOWS: Flow[] = [
   { id: 'search.find-and-play', page: 'events.search', skins: BOTH },
   { id: 'results.find-plate-and-play', page: 'events.results', skins: BOTH },
   { id: 'activity.find-and-open', page: 'activity', skins: BOTH },
+  { id: 'redact.make-copy', page: 'events.redact', skins: BOTH },
   { id: 'events.export-page', page: 'events.export', skins: BOTH, rows: ['events:B6', 'event-view:T5'] },
 
   // Filters.
