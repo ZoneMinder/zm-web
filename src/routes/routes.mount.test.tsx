@@ -46,6 +46,7 @@ const ROUTES: Array<{ id: string; path: string; heading: RegExp; anonymous?: tru
   { id: '/events/search', path: '/events/search', heading: /^Search$/ },
   { id: '/events/results', path: '/events/results', heading: /^Findings$/ },
   { id: '/events/export', path: '/events/export', heading: /^Export$/ },
+  { id: '/activity/', path: '/activity', heading: /^Activity$/ },
   { id: '/filters/', path: '/filters', heading: /^Filters$/ },
   { id: '/groups/', path: '/groups', heading: /^Groups$/ },
   { id: '/logs/', path: '/logs', heading: /^Log$/ },

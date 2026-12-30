@@ -18,6 +18,7 @@
  */
 import type { components } from './api.generated';
 import type { EventReview, FaceSighting, PlatePass, VehicleSpeed } from '@/api/results';
+import type { ActivityChange, ActivityEntry } from '@/api/activity';
 import type { SearchCitation, SearchFound, SearchIndexProgress } from '@/api/search';
 import type { Monitor, ZmEvent, User } from './index';
 
@@ -50,6 +51,8 @@ export type MonitorDrift = AssertNoDrift<
 >;
 export type EventDrift = AssertNoDrift<Mismatched<ZmEvent, Schemas['EventResponse']>>;
 export type UserDrift = AssertNoDrift<Mismatched<User, Schemas['UserResponse']>>;
+export type ActivityChangeDrift = AssertNoDrift<Mismatched<ActivityChange, Schemas['AuditChange']>>;
+export type ActivityDrift = AssertNoDrift<Mismatched<ActivityEntry, Schemas['AuditEntryResponse']>>;
 export type SearchCitationDrift = AssertNoDrift<Mismatched<SearchCitation, Schemas['SearchCitation']>>;
 export type SearchDrift = AssertNoDrift<Mismatched<SearchFound, Schemas['SearchResponse']>>;
 export type SearchIndexDrift = AssertNoDrift<Mismatched<SearchIndexProgress, Schemas['BackfillProgress']>>;

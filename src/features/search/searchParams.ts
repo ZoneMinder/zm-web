@@ -29,7 +29,7 @@ function id(v: unknown): number | undefined {
   return Number.isInteger(n) && n > 0 ? n : undefined;
 }
 
-function localDateTime(v: unknown): string | undefined {
+export function localDateTime(v: unknown): string | undefined {
   return typeof v === 'string' && LOCAL_DATE_TIME.test(v) ? v : undefined;
 }
 

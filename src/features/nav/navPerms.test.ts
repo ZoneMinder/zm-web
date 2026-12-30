@@ -20,6 +20,7 @@ describe('navRequirement', () => {
     expect(navRequirement('/settings')).toEqual({ feature: 'system', level: 'View' });
     expect(navRequirement('/settings/users')).toEqual({ feature: 'system', level: 'View' });
     expect(navRequirement('/settings/ptz-controls')).toEqual({ feature: 'control', level: 'View' });
+    expect(navRequirement('/activity')).toEqual({ feature: 'system', level: 'Edit' });
     expect(navRequirement('/logs')).toEqual({ feature: 'system', level: 'View' });
     expect(navRequirement('/groups')).toEqual({ feature: 'groups', level: 'View' });
     expect(navRequirement('/events')).toEqual({ feature: 'events', level: 'View' });

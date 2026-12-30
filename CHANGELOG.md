@@ -28,6 +28,11 @@ silently doing nothing.
   plate by the whole of it, a part, or with one wrong character. Speeds are in
   km/h or mph. A plate or a name you search for stays out of the address bar.
   It shows in the menu only when zm-api keeps findings.
+- Activity, a page for administrators that shows who did what: sign-ins,
+  changes with the old and new values, exports, and what was refused or
+  failed. It filters by person, action, result, object, address and time,
+  and downloads as CSV. A monitor's page and a user's form link to their own
+  history. It needs a zm-api with an audit log, and stays hidden without one.
 
 ## [1.0.0-alpha.1] - 2026-12-28
 

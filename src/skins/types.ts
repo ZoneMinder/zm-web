@@ -47,6 +47,7 @@ export type PageKey =
   | 'events.search'
   | 'events.results'
   | 'events.export'
+  | 'activity'
   | 'filters'
   | 'groups'
   | 'logs'
@@ -94,6 +95,7 @@ export interface PagePropsMap {
   'events.search': Record<never, never>;
   'events.results': Record<never, never>;
   'events.export': Record<never, never>;
+  activity: Record<never, never>;
   filters: Record<never, never>;
   groups: Record<never, never>;
   logs: Record<never, never>;

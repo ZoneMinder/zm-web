@@ -51,6 +51,7 @@ export const ROUTES: readonly RouteEntry[] = [
   { key: 'reports.list', path: '/reports', auth: true },
   { key: 'reports.detail', path: `/reports/${SEED.report}`, auth: true },
   { key: 'audit', path: '/audit', auth: true },
+  { key: 'activity', path: '/activity', auth: true },
   { key: 'settings.options', path: '/settings', auth: true },
   { key: 'settings.users', path: '/settings/users', auth: true },
   { key: 'settings.servers', path: '/settings/servers', auth: true },

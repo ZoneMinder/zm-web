@@ -66,7 +66,7 @@ export function ToolbarDisclosure({
         <div
           id={panelId}
           className={clsx(
-            'absolute top-full mt-1 z-40 min-w-[22rem] max-h-[70vh] overflow-auto',
+            'absolute top-full mt-1 z-40 min-w-[min(22rem,calc(100vw-1.5rem))] max-h-[70vh] overflow-auto',
             'rounded border border-border bg-surface shadow-[var(--elevation-2)] p-4',
             align === 'end' ? 'end-0' : 'start-0',
           )}

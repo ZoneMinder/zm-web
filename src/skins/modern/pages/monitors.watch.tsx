@@ -45,6 +45,7 @@ import { ZonesOverlay } from '@/features/events/ZonesOverlay';
 import { DetectionOverlay } from '@/features/zmnext/DetectionOverlay';
 import { reportedFps, usesZmNext } from '@/features/zmnext/engine';
 import { useIgnoredZoneSettings } from '@/features/zmnext/usePipeline';
+import { useActivityLog } from '@/features/activity/useActivityLog';
 import { usePerms } from '@/features/auth/usePerms';
 import { useWatchPrefsStore } from '@/stores/watchPrefs';
 import { Modal } from '@/components/common/Modal';
@@ -118,6 +119,7 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
   } = page;
   const id = monitorId;
   const { can } = usePerms();
+  const activityLog = useActivityLog();
   const [stageRef, box] = useMeasuredBox<HTMLDivElement>();
   // Legacy's watch page filters the monitors it walks with the console's
   // filter bar (watch.php:257-272). Here the bar sits behind a disclosure
@@ -680,6 +682,11 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
           <Row label={t('Event Prefix')} value={monitor.event_prefix} mono />
         )}
       </dl>
+      {activityLog && (
+        <Link to="/activity" search={{ object_kind: 'monitor', object_id: id }} className="block pt-3 text-xs text-accent hover:underline">
+          {t('Who changed this monitor')}
+        </Link>
+      )}
     </Panel>
   );
 

@@ -369,6 +369,11 @@ const CALLS: Record<string, Record<string, Call>> = {
     getEventResults: { args: [1] },
     getResultsStatus: { args: [] },
   },
+  activity: {
+    listActivity: { args: [{ page: 2, page_size: 50, user: 'sam', object_kind: 'monitor', object_id: '4' }] },
+    hasActivityLog: { args: [] },
+    exportActivity: { args: [{ result: 'denied' }] },
+  },
   search: {
     searchEvents: { args: [{ q: 'red van', k: 20 }] },
     similarEvents: { args: [1, 20] },

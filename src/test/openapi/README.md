@@ -31,6 +31,9 @@ On 2026-12-30 `/plates`, `/speeds`, `/faces`, `/reviews` and
 `/events/{id}/results` were added, as zm-api's branch
 `feat/plates-speeds-reviews` (78dfa29) has them. Nothing else moved.
 
+The same day `/audit` and `/audit/export` came from zm-api's `feat/audit-log`
+branch (4720dcb), also before its release (229 paths).
+
 From 3.0.0-alpha.3 on, the `openapi.json` attached to a zm-api release is
 complete too. Before that it left out the three `/discovery` routes.
 

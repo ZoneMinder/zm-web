@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { clsx } from 'clsx';
 import { Trans, useTranslation } from 'react-i18next';
 import { Info, Loader2, Shield } from 'lucide-react';
@@ -9,6 +10,7 @@ import { Button } from '@/components/common/Button';
 import { Select } from '@/components/common/Select';
 import { TextField } from '@/components/common/TextField';
 import { fieldClasses, LABEL } from '@/components/common/styles';
+import { useActivityLog } from '@/features/activity/useActivityLog';
 import { PermissionMatrix } from '@/features/users/PermissionMatrix';
 import { MobileAppQr } from '@/features/users/MobileAppQr';
 import { USERNAME_PATTERN_SOURCE, useAccountForm } from '@/features/users/useAccountForm';
@@ -123,6 +125,7 @@ function AccountForm({ editing, onSaved, onCancel, selfEdit = false, onChangePas
   const lockedCls = 'opacity-60 cursor-not-allowed';
   const adminOnly = t('Only an administrator can change this');
   const useApi = useZmConfig('ZM_OPT_USE_API', true);
+  const activityLog = useActivityLog();
   /** Props for a text field an admin may edit but a self-editor may only see (legacy shows them). */
   const lockable = (field: 'name' | 'email' | 'phone') =>
     canChange(field)
@@ -249,6 +252,13 @@ function AccountForm({ editing, onSaved, onCancel, selfEdit = false, onChangePas
           editRoleId={editing?.role_id ?? null}
           onEditRole={onEditRole}
         />
+      )}
+
+      {editing && activityLog && (
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-accent">
+          <Link to="/activity" search={{ user: editing.username }} className="hover:underline">{t('What this user did')}</Link>
+          <Link to="/activity" search={{ object_kind: 'user', object_id: editing.id }} className="hover:underline">{t('Who changed this user')}</Link>
+        </p>
       )}
 
       {/* user.php: the zmNg QR for a saved user with API access, self-edit included. */}
