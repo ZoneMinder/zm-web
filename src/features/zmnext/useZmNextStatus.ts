@@ -12,7 +12,9 @@ export const ZMNEXT_STATUS_POLL_MS = 30_000;
 /** A failing camera sends several changes at once; one read covers them. */
 const REFETCH_DELAY_MS = 500;
 
-const statusQuery = (monitor: Monitor | undefined) => queryOptions({
+type OnEngine = Pick<Monitor, 'id' | 'capture_engine'>;
+
+const statusQuery = (monitor: OnEngine | undefined) => queryOptions({
   queryKey: ['zmnext', monitor?.id ?? 0],
   queryFn: () => getZmNextStatus(monitor!.id),
   enabled: usesZmNext(monitor),
@@ -23,6 +25,12 @@ const statusQuery = (monitor: Monitor | undefined) => queryOptions({
 export function useZmNextProblems(monitor: Monitor): ZmNextProblem[] {
   const { data } = useQuery(statusQuery(monitor));
   return usesZmNext(monitor) && data ? problemsOf(data) : [];
+}
+
+/** What the worker is doing, by the same poll. Undefined on zmc, and until it is known. */
+export function useWorkerHealth(monitor: OnEngine): WorkerHealth | undefined {
+  const { data } = useQuery(statusQuery(monitor));
+  return usesZmNext(monitor) && data ? workerHealth(data) : undefined;
 }
 
 export interface ZmNextStatusState {

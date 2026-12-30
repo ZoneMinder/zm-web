@@ -5,6 +5,7 @@ import { stageVideoStyle } from '@/features/monitors/orientation';
 import { useRefreshingSnapshot } from '@/hooks/useRefreshingSnapshot';
 import { useWebRtcStream } from '@/hooks/useWebRtcStream';
 import { useHlsStream } from '@/hooks/useHlsStream';
+import { usePictureStopped, videoPicture } from '@/features/monitors/usePictureStopped';
 import { useViewingFps } from '@/features/monitors/useViewingFps';
 import type { ZonePlayerResolved } from './useZonePlayer';
 
@@ -134,7 +135,9 @@ function ZoneVideo({ monitorId, protocol, layout, onViewingFps, onFailed }: {
     return () => pause();
   }, [start, pause, pauseIdle]);
 
-  const fps = useViewingFps(videoRef, active.state === 'connected');
+  const connected = active.state === 'connected';
+  const stopped = usePictureStopped(connected, `${monitorId} ${protocol}`, () => videoPicture(videoRef.current));
+  const fps = useViewingFps(videoRef, connected && stopped === null);
   useEffect(() => {
     onViewingFps?.(fps);
     return () => onViewingFps?.(null);

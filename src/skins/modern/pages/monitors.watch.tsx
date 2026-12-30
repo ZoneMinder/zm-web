@@ -57,6 +57,7 @@ import type { CapturingMode, AnalysingMode, RecordingMode } from '@/types';
 import type { PagePropsMap } from '@/skins/types';
 import { RequirePerm } from '@/features/auth/RequirePerm';
 import { MonitorPreview } from '@/components/monitors/MonitorPreview';
+import { PictureStopped } from '@/components/monitors/PictureStopped';
 import { SCALE_VALUES } from '@/features/monitors/watchStage';
 import { useMeasuredBox, stageFitStyle } from '@/features/monitors/useStageFit';
 import { PtzControls } from '@/features/ptz/PtzControls';
@@ -118,7 +119,7 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
     isMuted, volume, setVolume,
     isFullscreen, isWide,
     editorOpen, openEditor, closeEditor, editorTab, setEditorTab, updateModes, isUpdating,
-    startStream, stopStream, pauseStream, isPaused, viewingFps, changeProtocol, toggleFullscreen,
+    startStream, stopStream, pauseStream, isPaused, stopped, viewingFps, changeProtocol, toggleFullscreen,
     toggleMute, retry, viewMode, setViewMode, stage, downloadImage, isDownloading, contentRef, idle,
   } = page;
   const id = monitorId;
@@ -264,7 +265,9 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
       ? { label: t('Connecting'), dot: 'bg-warn', text: 'text-white' }
       : isPaused
         ? { label: t('Paused'), dot: 'bg-fg-dim', text: 'text-white' }
-        : { label: t('LIVE'), dot: 'bg-recording', text: 'text-white' };
+        : stopped !== null
+          ? { label: t('No picture'), dot: 'bg-warn', text: 'text-white' }
+          : { label: t('LIVE'), dot: 'bg-recording', text: 'text-white' };
 
   const videoPanel = (
     <div
@@ -318,11 +321,13 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
         <MonitorPreview
           monitorId={monitor.id}
           monitorName={monitor.name}
+          engine={monitor.capture_engine}
           orientation={monitor.orientation}
           isActive
           rotationFit="fit"
         />
       )}
+      {!stills && isActive && <PictureStopped stopped={stopped} monitor={monitor} />}
 
       {/* Digital zoom steps: legacy's Zoom IN / Zoom OUT over the picture.
           Out of the way until the pointer is over the stage. */}

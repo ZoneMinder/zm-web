@@ -22,6 +22,7 @@ import { useWebSiteReload } from './useWebSiteReload';
 import { useDocumentVisible } from '@/hooks/useDocumentVisible';
 import { useWatchPrefsStore } from '@/stores/watchPrefs';
 import { useViewingFps } from './useViewingFps';
+import { usePictureStopped, videoPicture, type StoppedPicture } from './usePictureStopped';
 import { useMonitorAlarmState } from '@/features/alarms/useMonitorAlarmState';
 import { useAlarmSound } from '@/features/alarms/useAlarmSound';
 import type { AlarmState } from '@/features/alarms/alarmWatch';
@@ -164,6 +165,8 @@ export interface WatchPageState {
    * null when nothing is playing or the browser cannot count frames.
    */
   viewingFps: number | null;
+  /** The stream shows no new picture; null while it does. */
+  stopped: StoppedPicture | null;
   /**
    * The tab has been hidden for 15 s, so the stream was let go (legacy
    * `stopPage`). It comes back on its own when the tab returns.
@@ -347,7 +350,9 @@ export function useWatchPage(monitorId: number): WatchPageState {
     setStateFor(id);
     setIsPaused(false);
   }
-  const viewingFps = useViewingFps(activeStream.videoRef, isStreaming && !isPaused);
+  const isPlaying = isStreaming && !isPaused;
+  const stopped = usePictureStopped(isPlaying, `${id} ${protocol}`, () => videoPicture(activeStream.videoRef.current));
+  const viewingFps = useViewingFps(activeStream.videoRef, isPlaying && stopped === null);
 
   // Fetch monitor details
   const { data: monitor, isLoading: monitorLoading } = useQuery({
@@ -753,6 +758,7 @@ export function useWatchPage(monitorId: number): WatchPageState {
     pauseStream,
     isPaused,
     viewingFps,
+    stopped,
     tabHidden: !docVisible,
     changeProtocol,
     toggleFullscreen,

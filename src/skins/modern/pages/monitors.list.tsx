@@ -158,15 +158,15 @@ function MonitorCard({
         <MonitorPreview
           monitorId={monitor.id}
           monitorName={monitor.name}
+          engine={monitor.capture_engine}
           orientation={monitor.orientation}
           isActive={isActive}
           enableLivePreview
           // The card now carries the camera's shape, so a rotated frame
           // should fill it rather than being scaled to fit a 16:9 box.
           rotationFit="fill"
+          liveMark={isStreaming && <LiveMark label={t('LIVE')} />}
         />
-
-        {isStreaming && <LiveMark label={t('LIVE')} />}
 
         {canEdit && <CardActions onClone={onClone} onDelete={onDelete} busy={busy} name={monitor.name} />}
       </div>

@@ -16,6 +16,7 @@ export default function CyclePage() {
           key={m.id}
           monitorId={m.id}
           monitorName={m.name}
+          engine={m.capture_engine}
           orientation={m.orientation}
           isActive
           rotationFit="fit"
@@ -26,6 +27,7 @@ export default function CyclePage() {
           protocol="webrtc"
           monitorId={m.id}
           monitorName={m.name}
+          engine={m.capture_engine}
           orientation={m.orientation}
           autoStart
         />

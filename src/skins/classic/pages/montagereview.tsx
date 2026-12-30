@@ -393,7 +393,7 @@ export default function ClassicMontageReviewPage() {
                     title={`${m.id} ${m.name}`}
                   >
                     {isLive ? (
-                      <StreamCell protocol="hls" monitorId={m.id} monitorName={m.name} orientation={m.orientation} autoStart compact />
+                      <StreamCell protocol="hls" monitorId={m.id} monitorName={m.name} engine={m.capture_engine} orientation={m.orientation} autoStart compact />
                     ) : (
                       <MontageReviewCell
                         monitor={m}

@@ -67,6 +67,12 @@ function fakeStream(kind: string) {
 }
 vi.mock('@/hooks/useWebRtcStream', () => ({ useWebRtcStream: fakeStream('webrtc') }));
 vi.mock('@/hooks/useHlsStream', () => ({ useHlsStream: fakeStream('hls') }));
+/** What the page is told about its picture; null while it moves. */
+const picture = vi.hoisted(() => ({ stopped: null as { since: number | null } | null }));
+vi.mock('@/features/monitors/usePictureStopped', () => ({
+  usePictureStopped: (active: boolean) => (active ? picture.stopped : null),
+  videoPicture: () => null,
+}));
 
 const ADMIN = {
   iat: 0, exp: 0, user: 'admin',
@@ -240,6 +246,7 @@ beforeAll(() => {
 beforeEach(() => {
   streamState.value = 'idle';
   streamState.hasAudio = false;
+  picture.stopped = null;
   useAuthStore.setState({ accessToken: 't', refreshToken: 't', isAuthenticated: true, user: ADMIN });
 });
 afterEach(() => {
@@ -310,6 +317,17 @@ describe('ClassicMonitorWatchPage', () => {
     // Nothing painted yet, so the viewing readout is blank as legacy's is.
     expect(within(runtime).getByTitle('Viewing FPS')).toHaveTextContent(/^\s*fps$/);
     expect(runtime).not.toHaveTextContent(/Analysis/);
+  });
+
+  it('says on the picture and in the status line that the picture stopped', async () => {
+    streamState.value = 'connected';
+    picture.stopped = { since: new Date('2026-08-21T08:41:20Z').getTime() };
+    stubOk();
+    await mount();
+    await ready();
+    expect(screen.getByTestId('picture-stopped')).toHaveTextContent(/^No picture since .*41:20/);
+    expect(screen.getByTestId('stream-info-status')).toHaveTextContent('No picture');
+    expect(screen.getByTestId('viewing-fps')).toHaveTextContent(/^\s*fps$/);
   });
 
   it('starts the stream on load and from Play', async () => {

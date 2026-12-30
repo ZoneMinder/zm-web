@@ -21,6 +21,7 @@ import { usePinchZoom } from '@/features/events/usePinchZoom';
 import { ZonesOverlay } from '@/features/events/ZonesOverlay';
 import { zoneViewDimensions } from '@/features/zones/useZonesPage';
 import { ClassicMonitorEditor } from '@/skins/classic/components/monitor/ClassicMonitorEditor';
+import { PictureStopped } from '@/components/monitors/PictureStopped';
 import { stageVideoClass, stageVideoStyle } from '@/features/monitors/orientation';
 import { useMonitorEvents } from '@/features/monitors/useMonitorEvents';
 import { useAvailableHeight } from '@/features/monitors/useStageFit';
@@ -464,6 +465,7 @@ export default function ClassicMonitorWatchPage({ monitorId }: PagePropsMap['mon
                     </RequirePerm>
                   </div>
                 </div>
+                {isActive && <PictureStopped stopped={page.stopped} monitor={monitor} />}
                 {isConnecting && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-white text-sm" role="status">
                     {t('Loading…')}
@@ -513,7 +515,7 @@ export default function ClassicMonitorWatchPage({ monitorId }: PagePropsMap['mon
                 </span>
                 {/* `.stream-info-status`: `loading`, `Error`, or nothing once it plays. */}
                 <span data-testid="stream-info-status">
-                  {isConnecting ? t('loading') : streamState === 'failed' ? t('Error') : ''}
+                  {isConnecting ? t('loading') : streamState === 'failed' ? t('Error') : page.stopped !== null ? t('No picture') : ''}
                 </span>
                 <span data-testid="stream-info-mode">{protocol === 'webrtc' ? 'WebRTC' : 'HLS'}</span>
               </span>

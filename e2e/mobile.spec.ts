@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, eventLink, gotoSkin, SKINS, seededOnly } from './fixtures';
+import { cameraSends, withCamera } from './helpers/camera';
 import { SEED } from './seed/seed-data';
 
 /**
@@ -160,6 +161,25 @@ test.describe('Mobile (390 px)', () => {
   // On its side a phone shows little but the picture, so a swipe over the
   // picture has to scroll. The swipe is Chrome's own (over CDP):
   // Playwright's touchscreen only taps.
+  for (const skin of SKINS) {
+    test(`${skin}: a picture that stopped says so inside the picture @route:monitors.watch`, async ({ loggedInPage: page }) => {
+      test.skip(!(await withCamera(page)), 'no canvas streams in this browser');
+      await gotoSkin(page, `/monitors/${SEED.monitors.frontDoor}`, skin);
+      await expect(page.getByTitle('Viewing FPS')).toHaveText(/\d/, { timeout: 15_000 });
+      await cameraSends(page, 0);
+      const words = page.getByText(/^No picture since \d/);
+      await expect(words).toBeVisible({ timeout: 12_000 });
+      const stage = (await page.getByTestId('watch-stage').boundingBox())!;
+      const box = (await words.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(stage.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width);
+      expect(box.y).toBeGreaterThanOrEqual(stage.y);
+      expect(box.y + box.height).toBeLessThanOrEqual(stage.y + stage.height);
+      await cameraSends(page, 10);
+      await expect(words).toHaveCount(0, { timeout: 5_000 });
+    });
+  }
+
   test('modern: a swipe over the watch picture scrolls to the details @route:monitors.watch', async ({
     loggedInPage: page, browserName,
   }) => {

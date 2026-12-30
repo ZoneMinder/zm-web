@@ -61,6 +61,7 @@ export const FLOWS: Flow[] = [
   { id: 'watch.ptz-stop', page: 'monitors.watch', skins: ['classic'], rows: ['watch:45'] },
   { id: 'watch.stills', page: 'monitors.watch', skins: ['modern'] },
   { id: 'watch.start-failure-retry', page: 'monitors.watch', skins: BOTH, rows: ['watch:21'] },
+  { id: 'watch.picture-stopped', page: 'monitors.watch', skins: BOTH },
   { id: 'watch.view-only', page: 'monitors.watch', skins: BOTH, rows: ['watch:74'] },
   { id: 'watch.viewing-timeout', page: 'monitors.watch', skins: BOTH, rows: ['watch:71'] },
   { id: 'watch.classic-back', page: 'monitors.watch', skins: ['classic'], rows: ['watch:2'] },

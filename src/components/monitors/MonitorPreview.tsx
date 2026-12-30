@@ -3,8 +3,10 @@ import { Video, VideoOff } from 'lucide-react';
 import { StreamCell } from '@/components/common/StreamCell';
 import { useInViewport } from '@/hooks/useInViewport';
 import { useRefreshingSnapshot } from '@/hooks/useRefreshingSnapshot';
+import { usePictureStopped } from '@/features/monitors/usePictureStopped';
+import { PictureStopped } from './PictureStopped';
 import { getOrientationStyle, isOrientationRotated } from '@/types';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 /** Same swap-dimensions rotation strategy as StreamCell, applied to the
  *  refreshing snapshot so the still image fills a portrait container
@@ -32,6 +34,8 @@ const HOVER_INTENT_MS = 400;
 interface MonitorPreviewProps {
   monitorId: number;
   monitorName: string;
+  /** See StreamCell. */
+  engine?: string | null;
   orientation?: string | null;
   /** capturing !== 'None' — a disabled monitor has nothing to show. */
   isActive: boolean;
@@ -41,6 +45,8 @@ interface MonitorPreviewProps {
   /** See StreamCell. Default 'fit' (parent is fixed landscape, rotation
    *  letterboxes); 'fill' for parents with post-rotation aspect. */
   rotationFit?: 'fill' | 'fit';
+  /** Drawn over the picture while new ones come, such as a LIVE mark. */
+  liveMark?: ReactNode;
 }
 
 /**
@@ -58,15 +64,20 @@ interface MonitorPreviewProps {
 export function MonitorPreview({
   monitorId,
   monitorName,
+  engine,
   orientation,
   isActive,
   enableLivePreview = false,
   compact = false,
   rotationFit = 'fit',
+  liveMark,
 }: MonitorPreviewProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const inView = useInViewport(rootRef, '200px');
   const snapshotUrl = useRefreshingSnapshot(monitorId, isActive && inView);
+  // A camera that stopped leaves the last still up: the next one never comes.
+  const stillsLoaded = useRef(0);
+  const stopped = usePictureStopped(isActive && inView, monitorId, () => stillsLoaded.current);
 
   const [live, setLive] = useState(false);
   // zm-api's snapshot is ZoneMinder's captured image, which already carries
@@ -142,6 +153,7 @@ export function MonitorPreview({
                     : getOrientationStyle(orientation)
               }
               onLoad={(e) => {
+                stillsLoaded.current += 1;
                 const el = e.target as HTMLImageElement;
                 el.style.visibility = 'visible';
                 if (isOrientationRotated(orientation) && el.naturalWidth > 0 && el.naturalHeight > 0) {
@@ -162,6 +174,8 @@ export function MonitorPreview({
               <StreamCell
                 protocol="webrtc"
                 monitorId={monitorId}
+                monitorName={monitorName}
+                engine={engine}
                 orientation={orientation}
                 autoStart
                 compact
@@ -169,6 +183,15 @@ export function MonitorPreview({
               />
             </div>
           )}
+          {!live && (
+            <PictureStopped
+              stopped={stopped}
+              monitor={{ id: monitorId, capture_engine: engine }}
+              name={monitorName}
+              small={compact}
+            />
+          )}
+          {stopped === null && liveMark}
         </>
       )}
     </div>

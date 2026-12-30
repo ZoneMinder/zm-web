@@ -255,6 +255,7 @@ function ClassicCell({
               protocol={protocol}
               monitorId={monitor.id}
               monitorName={monitor.name}
+              engine={monitor.capture_engine}
               orientation={monitor.orientation}
               showName={statusPosition === 'inside'}
               statusText={statusPosition === 'inside' && runtime ? caption : undefined}
