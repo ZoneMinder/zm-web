@@ -436,13 +436,16 @@ const live: HttpHandler[] = [
 ];
 
 /** Event search is off on a stock zm-api; a test that wants it overrides these. */
+const SEARCH_OFF = 'Event search is switched off.';
 const searchIsOff = () => HttpResponse.json(
-  { kind: 'SERVICE_UNAVAILABLE_ERROR', error_message: 'service unavailable: event search is disabled', code: null, details: [] },
+  { kind: 'SERVICE_UNAVAILABLE_ERROR', error_message: `service unavailable: ${SEARCH_OFF}`, code: null, details: [], reason: SEARCH_OFF },
   { status: 503 },
 );
 
 const events: HttpHandler[] = [
   http.get(`${API}/search`, searchIsOff),
+  http.get(`${API}/search/index`, searchIsOff),
+  http.get(`${API}/search/status`, () => HttpResponse.json({ enabled: false, backend: 'none', reason: SEARCH_OFF })),
   http.get(`${API}/events/:id/similar`, searchIsOff),
   http.get(`${API}/events`, ({ request }) => {
     const url = new URL(request.url);

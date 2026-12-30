@@ -2,7 +2,7 @@
  * Event search (`/events/search`) and its entry points, through the real
  * router: what each answer of zm-api's looks like, and what the URL holds.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
@@ -14,18 +14,20 @@ setupMockServer();
 
 const NOON = Date.parse('2026-08-21T09:05:00Z') / 1000;
 const HITS = [
-  { event_id: 101, ts: NOON, score: 0.92, snippet: 'A red van stops at the gate.', url: '/api/v3/events/101' },
-  { event_id: 102, ts: NOON + 60, score: 0.4, snippet: 'A lorry parks on the drive.', url: '/api/v3/events/102' },
+  { event_id: 101, monitor_id: 1, ts: NOON, score: 0.92, snippet: 'A red van stops at the gate.', url: '/api/v3/events/101' },
+  { event_id: 102, monitor_id: 2, ts: NOON + 60, score: 0.4, snippet: 'A lorry parks on the drive.', url: '/api/v3/events/102' },
 ];
+
+/** `GET /search/index` once every older event is in. */
+const DONE = { state: 'done', total: 4500, indexed: 4500, skipped: 0, complete: true, back_to: null, started_at: NOON, updated_at: NOON };
 
 let asked: URLSearchParams[];
 
 /** Search is on, and answers every question with `body`. */
 function searchOn(body: object = {}) {
   server.use(
-    http.get('/api/v3/events/0/similar', () => HttpResponse.json(
-      { kind: 'EVENT_NOT_FOUND_ERROR', error_message: 'EVENT not found' }, { status: 404 },
-    )),
+    http.get('/api/v3/search/status', () => HttpResponse.json({ enabled: true, backend: 'mariadb' })),
+    http.get('/api/v3/search/index', () => HttpResponse.json(DONE)),
     http.get('/api/v3/search', ({ request }) => {
       asked.push(new URL(request.url).searchParams);
       return HttpResponse.json({ answer: null, count: null, citations: HITS, backend: 'mariadb', ...body });
@@ -38,15 +40,6 @@ function searchFails(status: number, body: object) {
   server.use(http.get('/api/v3/search', () => HttpResponse.json(body, { status })));
 }
 
-/** Every row counts as on screen, so each one asks for its event. */
-class Seen {
-  private readonly callback: IntersectionObserverCallback;
-  constructor(callback: IntersectionObserverCallback) { this.callback = callback; }
-  observe() { this.callback([{ isIntersecting: true } as IntersectionObserverEntry], this as unknown as IntersectionObserver); }
-  disconnect() {}
-}
-beforeAll(() => { vi.stubGlobal('IntersectionObserver', Seen); });
-afterAll(() => { vi.unstubAllGlobals(); });
 beforeEach(() => { asked = []; });
 
 const results = async () => within(await screen.findByRole('list', { name: 'Search results' })).getAllByRole('listitem');
@@ -83,13 +76,15 @@ describe('search page — a question', () => {
       .toHaveAttribute('href', `/events/101?at=${NOON}`);
   });
 
-  it('leaves a turned camera\'s picture alone, as zm-api has turned it already', async () => {
+  it('names the monitor without loading each event', async () => {
     searchOn();
-    server.use(http.get('/api/v3/events/101', () => HttpResponse.json({ ...db.events.find((e) => e.id === 101), orientation: 'ROTATE_90' })));
+    let loaded = 0;
+    server.use(http.get('/api/v3/events/:id', () => { loaded += 1; return HttpResponse.json(db.events[0]); }));
     renderRoute('/events/search?q=van');
-    const [first] = await results();
-    await within(first).findByText('Front Door');
-    expect(within(first).getByTestId('event-thumb-101').style.transform).toBe('');
+    const [first, second] = await results();
+    expect(await within(first).findByText('Front Door')).toBeInTheDocument();
+    expect(within(second).getByText('Driveway')).toBeInTheDocument();
+    expect(loaded).toBe(0);
   });
 
   it('says it is still working when the server takes long', async () => {
@@ -160,18 +155,27 @@ describe('search page — the answer', () => {
     expect(answer.getByText(/A language model wrote this/)).toBeInTheDocument();
   });
 
-  it('says what the count covers: the filters, and not the words of the question', async () => {
-    searchOn({ count: 10 });
-    const first = renderRoute('/events/search?q=how%20many%20red%20vans');
-    expect(await screen.findByText('10 events in total')).toBeInTheDocument();
-    expect(screen.getByText(/counts every described event in the filters, whatever your words/)).toBeInTheDocument();
+  it('gives the exact count of a "how many" question', async () => {
+    searchOn({ count: 72, understood: { text: 'cars, yesterday', from: NOON, to: NOON + 86399, classes: ['car'] } });
+    renderRoute('/events/search?q=how%20many%20cars%20yesterday');
+    expect(await screen.findByText('72 events in total')).toBeInTheDocument();
+    expect(screen.getByText('Understood as: cars, yesterday')).toBeInTheDocument();
+    expect(screen.queryByText(/leaves out/)).toBeNull();
+  });
+
+  it('says a count is not exact, and why', async () => {
+    searchOn({ approximate_count: { count: 612, ignored: ['red', 'shiny'], indexing: false } });
+    const first = renderRoute('/events/search?q=how%20many%20shiny%20red%20cars');
+    expect(await screen.findByText('About 612 events')).toBeInTheDocument();
+    expect(screen.getByText('This number leaves out: red, shiny.')).toBeInTheDocument();
+    expect(screen.queryByText(/still being indexed/)).toBeNull();
     first.unmount();
 
-    // Once the server turns the words into filters, the count is about them.
-    searchOn({ count: 3, understood: 'vans' });
-    renderRoute('/events/search?q=how%20many%20red%20vans');
-    expect(await screen.findByText('3 events in total')).toBeInTheDocument();
-    expect(screen.queryByText(/whatever your words/)).toBeNull();
+    searchOn({ approximate_count: { count: 1, ignored: [], indexing: true } });
+    renderRoute('/events/search?q=how%20many%20cars');
+    expect(await screen.findByText('About 1 event')).toBeInTheDocument();
+    expect(screen.getByText('Older events are still being indexed, so there may be more.')).toBeInTheDocument();
+    expect(screen.queryByText(/leaves out/)).toBeNull();
   });
 
   it('has no answer box when the server wrote none', async () => {
@@ -180,23 +184,47 @@ describe('search page — the answer', () => {
     await results();
     expect(screen.queryByRole('region', { name: 'Answer' })).toBeNull();
   });
+});
 
-  it('shows what the server understood, in its words or from its parts', async () => {
-    searchOn({ understood: 'cars, yesterday' });
-    const first = renderRoute('/events/search?q=cars%20yesterday');
-    expect(await screen.findByText('Understood as: cars, yesterday')).toBeInTheDocument();
-    first.unmount();
+describe('search page — older events', () => {
+  const indexing = (body: object) => {
+    searchOn();
+    server.use(http.get('/api/v3/search/index', () => HttpResponse.json({ ...DONE, state: 'running', indexed: 383, complete: false, ...body })));
+  };
 
-    searchOn({ understood: { classes: ['car'], from: NOON, to: NOON + 3600 } });
-    renderRoute('/events/search?q=cars%20yesterday');
-    expect(await screen.findByText(/^Understood as: car, from .*2026.* to .*2026/)).toBeInTheDocument();
+  it('tells an administrator how many are indexed so far', async () => {
+    indexing({});
+    renderRoute('/events/search');
+    expect(await screen.findByText('Still indexing older events: 383 of 4500 done.')).toBeInTheDocument();
+  });
+
+  it('says what the indexing waits for', async () => {
+    indexing({ state: 'waiting', problem: 'The embedding server does not answer.' });
+    renderRoute('/events/search');
+    expect(await screen.findByText(/The embedding server does not answer\./)).toBeInTheDocument();
+  });
+
+  it('says nothing once they are all in', async () => {
+    searchOn();
+    renderRoute('/events/search?q=van');
+    await results();
+    expect(screen.queryByText(/indexing older events/)).toBeNull();
+  });
+
+  it('does not ask for a user who may not see the system', async () => {
+    indexing({});
+    let polled = 0;
+    server.use(http.get('/api/v3/search/index', () => { polled += 1; return HttpResponse.json({}, { status: 403 }); }));
+    renderRoute('/events/search?q=van', { perms: { system: 'None' } });
+    await results();
+    expect(polled).toBe(0);
   });
 });
 
 describe('search page — when there is nothing to show', () => {
   it('says search is off, why, and how to turn it on, without asking', async () => {
-    server.use(http.get('/api/v3/events/0/similar', () => HttpResponse.json(
-      { error_message: 'service unavailable: event search is disabled', reason: 'MySQL 8.0 has no VECTOR type.' }, { status: 503 },
+    server.use(http.get('/api/v3/search/status', () => HttpResponse.json(
+      { enabled: false, backend: 'none', reason: 'MySQL 8.0 has no VECTOR type.' },
     )));
     renderRoute('/events/search');
     expect(await screen.findByRole('heading', { name: 'Search is switched off' })).toBeInTheDocument();
@@ -208,9 +236,10 @@ describe('search page — when there is nothing to show', () => {
   });
 
   it('says so when search goes off between the check and the question', async () => {
-    searchFails(503, { error_message: 'service unavailable: event search is disabled' });
+    searchFails(503, { error_message: 'service unavailable: off now', reason: 'Off now.' });
     renderRoute('/events/search?q=van');
     expect(await screen.findByRole('heading', { name: 'Search is switched off' })).toBeInTheDocument();
+    expect(screen.getByText('Off now.')).toBeInTheDocument();
   });
 
   it('says when nothing matches, and offers to drop the filters', async () => {
@@ -279,11 +308,14 @@ describe('entry points', () => {
     expect(screen.getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/events/search');
   });
 
-  it('stay hidden when the server says search is off', async () => {
+  it.each([
+    ['the server says search is off', 200, { enabled: false, backend: 'none', reason: 'Off.' }],
+    ['zm-api has no status route', 404, { error_message: 'No route for GET /api/v3/search/status' }],
+  ])('stay hidden when %s', async (_when, status, body) => {
     let checked = 0;
-    server.use(http.get('/api/v3/events/0/similar', () => {
+    server.use(http.get('/api/v3/search/status', () => {
       checked += 1;
-      return HttpResponse.json({ error_message: 'service unavailable: event search is disabled' }, { status: 503 });
+      return HttpResponse.json(body, { status });
     }));
     renderRoute('/events/101');
     await screen.findByRole('link', { name: 'Frames' });

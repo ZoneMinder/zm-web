@@ -17,7 +17,7 @@
  * allowed — see `MonitorOmissions` below.
  */
 import type { components } from './api.generated';
-import type { SearchCitation, SearchFound } from '@/api/search';
+import type { SearchCitation, SearchFound, SearchIndexProgress } from '@/api/search';
 import type { Monitor, ZmEvent, User } from './index';
 
 type Schemas = components['schemas'];
@@ -51,4 +51,5 @@ export type EventDrift = AssertNoDrift<Mismatched<ZmEvent, Schemas['EventRespons
 export type UserDrift = AssertNoDrift<Mismatched<User, Schemas['UserResponse']>>;
 export type SearchCitationDrift = AssertNoDrift<Mismatched<SearchCitation, Schemas['SearchCitation']>>;
 export type SearchDrift = AssertNoDrift<Mismatched<SearchFound, Schemas['SearchResponse']>>;
+export type SearchIndexDrift = AssertNoDrift<Mismatched<SearchIndexProgress, Schemas['BackfillProgress']>>;
 

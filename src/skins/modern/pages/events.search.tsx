@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Trans, useTranslation } from 'react-i18next';
 import { Filter, RefreshCw, Search, SearchX, Sparkles, X } from 'lucide-react';
 
-import { getEvent } from '@/api/events';
-import type { SearchCitation, SearchFound, SearchStatus, SearchUnderstood } from '@/api/search';
+import type { SearchCitation, SearchFound, SearchIndexProgress, SearchStatus } from '@/api/search';
 import { AppShell } from '@/skins/AppShell';
 import { Button } from '@/components/common/Button';
 import { QueryState } from '@/components/common/QueryState';
@@ -16,7 +14,6 @@ import { SearchFilterForm } from '@/features/search/SearchFilterForm';
 import { MAX_QUESTION, splitClasses } from '@/features/search/searchParams';
 import { answerParts, matchParts } from '@/features/search/searchText';
 import { useSearchPage, type SearchFilters, type SearchPageState } from '@/features/search/useSearchPage';
-import { useInViewport } from '@/hooks/useInViewport';
 import { ToolbarDisclosure } from '../components/ToolbarDisclosure';
 import { useDocumentTitle } from '../layouts/useDocumentTitle';
 
@@ -103,6 +100,7 @@ export default function EventSearchPage() {
               aria-label={t('Results')}
               className="flex-1 min-h-0 overflow-auto focus:outline-none"
             >
+              {s.indexing && <Indexing progress={s.indexing} />}
               {s.asked ? <Results s={s} onLeave={showResults} /> : <Hints onPick={s.submit} />}
             </div>
           </>
@@ -152,7 +150,7 @@ function SearchOff({ status, checking, onCheck }: { status: SearchStatus; checki
           </Trans>
           <pre dir="ltr" className="mt-1 px-3 py-2 overflow-x-auto rounded border border-border-subtle bg-surface-2 text-fg font-mono">APP_SEARCH__ENABLED=auto</pre>
         </li>
-        <li>{t('Let zm-next describe events. Search finds only events that have a description.')}</li>
+        <li>{t('Give events some text: descriptions from zm-next, notes or tags. Search finds only those.')}</li>
       </ol>
       <div className="flex flex-wrap items-center gap-3 pt-1">
         <Button size="sm" onClick={onCheck} disabled={checking}>
@@ -165,16 +163,27 @@ function SearchOff({ status, checking, onCheck }: { status: SearchStatus; checki
   );
 }
 
+/** Events recorded before search was on join it in the background. */
+function Indexing({ progress }: { progress: SearchIndexProgress }) {
+  const { t } = useTranslation();
+  return (
+    <p className="px-3 pt-3 text-xs text-fg-dim">
+      {t('Still indexing older events: {{done}} of {{total}} done.', { done: progress.indexed, total: progress.total })}
+      {progress.problem && <> <bdi className="text-warn">{progress.problem}</bdi></>}
+    </p>
+  );
+}
+
 function Hints({ onPick }: { onPick: (question: string) => void }) {
   const { t } = useTranslation();
   const examples = [
     t('a person at the front door'),
     t('a red car on the driveway'),
-    t('someone carrying a parcel'),
+    t('how many cars yesterday'),
   ];
   return (
     <Notice title={t('Describe what happened')}>
-      <p>{t('Search reads the description of each event, so use your own words. For example:')}</p>
+      <p>{t('Search reads the text of each event: its description, notes, tags and objects. For example:')}</p>
       <ul className="space-y-1">
         {examples.map((example) => (
           <li key={example}>
@@ -286,8 +295,8 @@ function NothingFound({ s, onLeave }: { s: SearchPageState; onLeave: () => void 
       <p className="text-fg">{s.params.like ? t('No events like this one.') : t('No events match.')}</p>
       <p className="max-w-md">
         {s.params.like
-          ? t('Search compares descriptions, and this event may not have one.')
-          : t('Search finds only events that have a description. Try other words, or browse the events.')}
+          ? t('Search compares the text of events, and this one may have none.')
+          : t('Search finds only events that have text, such as a description, notes or tags. Try other words, or browse the events.')}
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3 mt-1">
         {s.filterCount > 0 && (
@@ -301,19 +310,22 @@ function NothingFound({ s, onLeave }: { s: SearchPageState; onLeave: () => void 
 
 function Answer({ found }: { found: SearchFound }) {
   const { t } = useTranslation();
-  const understood = useUnderstood(found.understood);
   const moments = new Map(found.citations.map((c) => [c.event_id, c.ts]));
-  const { answer, count } = found;
-  if (!answer && count == null && !understood) return null;
+  const { answer, count, approximate_count: approximate } = found;
+  const understood = found.understood?.text;
+  if (!answer && count == null && !approximate && !understood) return null;
   return (
     <div className="px-3 pt-3 space-y-2 max-w-3xl text-sm">
       {understood && <p className="text-fg-dim">{t('Understood as: {{text}}', { text: understood })}</p>}
-      {count != null && (
+      {count != null && <p className="font-medium text-fg">{t('{{count}} event in total', { count })}</p>}
+      {count == null && approximate && (
         <div>
-          <p className="font-medium text-fg">{t('{{count}} event in total', { count })}</p>
-          {/* zm-api counts by its filters; the words only pick the examples. */}
-          {!understood && (
-            <p className="text-xs text-fg-dim">{t('This counts every described event in the filters, whatever your words.')}</p>
+          <p className="font-medium text-fg">{t('About {{count}} event', { count: approximate.count })}</p>
+          {approximate.ignored.length > 0 && (
+            <p className="text-xs text-fg-dim">{t('This number leaves out: {{words}}.', { words: approximate.ignored.join(', ') })}</p>
+          )}
+          {approximate.indexing && (
+            <p className="text-xs text-fg-dim">{t('Older events are still being indexed, so there may be more.')}</p>
           )}
         </div>
       )}
@@ -339,20 +351,6 @@ function Answer({ found }: { found: SearchFound }) {
   );
 }
 
-/** What the server took from the question, in its own words or from its parts. */
-function useUnderstood(understood: SearchUnderstood | null | undefined): string | null {
-  const { t } = useTranslation();
-  const { formatDateTime } = useDateTimeFormat();
-  if (!understood || typeof understood === 'string') return understood || null;
-  if (understood.text) return understood.text;
-  const at = (seconds: number) => formatDateTime(new Date(seconds * 1000).toISOString());
-  const { from, to, classes } = understood;
-  const time = from != null && to != null ? t('from {{from}} to {{to}}', { from: at(from), to: at(to) })
-    : from != null ? t('from {{time}}', { time: at(from) })
-      : to != null ? t('until {{time}}', { time: at(to) }) : null;
-  return [...(classes ?? []), time].filter(Boolean).join(', ') || null;
-}
-
 function Hit({ hit, question, s, onLeave }: {
   hit: SearchCitation;
   question: string;
@@ -361,20 +359,12 @@ function Hit({ hit, question, s, onLeave }: {
 }) {
   const { t } = useTranslation();
   const { formatDateTime } = useDateTimeFormat();
-  const ref = useRef<HTMLLIElement>(null);
-  const seen = useInViewport(ref, '200px');
-  // A citation does not name its monitor, so each row on screen asks for its event.
-  const { data: event } = useQuery({
-    queryKey: ['event', hit.event_id],
-    queryFn: () => getEvent(hit.event_id),
-    enabled: seen,
-  });
   const time = formatDateTime(new Date(hit.ts * 1000).toISOString());
   const play = {
     to: '/events/$eventId', params: { eventId: String(hit.event_id) }, search: { at: hit.ts },
   } as const;
   return (
-    <li ref={ref} className="flex gap-3 px-3 py-2 border-b border-border-subtle hover:bg-surface-2">
+    <li className="flex gap-3 px-3 py-2 border-b border-border-subtle hover:bg-surface-2">
       <Link {...play} tabIndex={-1} aria-hidden className="block w-28 sm:w-40 shrink-0 aspect-video overflow-hidden rounded bg-black">
         <EventThumbnail
           eventId={hit.event_id}
@@ -389,7 +379,7 @@ function Hit({ hit, question, s, onLeave }: {
             {time}
           </Link>
           <span className="text-fg-dim">
-            {event && (s.monitorName(event.monitor_id) ?? t('Monitor {{id}}', { id: event.monitor_id }))}
+            {s.monitorName(hit.monitor_id) ?? t('Monitor {{id}}', { id: hit.monitor_id })}
           </span>
         </div>
         <p className="mt-0.5 text-fg break-words">

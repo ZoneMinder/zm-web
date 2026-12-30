@@ -2,7 +2,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { classifyApiError, shouldRetryQuery } from '@/api/client';
 import { getAllMonitors } from '@/api/monitors';
-import { searchEvents, similarEvents, type SearchStatus } from '@/api/search';
+import { getSearchIndexProgress, searchEvents, similarEvents, type SearchStatus } from '@/api/search';
 import { usePerms } from '@/features/auth/usePerms';
 import { useServerTimeZoneStatus } from '@/features/config/useDateTimeFormat';
 import { useMirroredState } from '@/hooks/useMirroredState';
@@ -65,6 +65,16 @@ export function useSearchPage() {
   });
   const monitorName = (id: number) => monitors.data?.find((m) => m.id === id)?.name;
 
+  // Extra detail for an administrator, so a failure stays quiet.
+  const index = useQuery({
+    queryKey: ['search', 'index'],
+    queryFn: getSearchIndexProgress,
+    enabled: isAuthenticated && allowed && can('system', 'View') && status.data?.on === true,
+    refetchInterval: (query) => (query.state.data?.complete === false ? 30_000 : false),
+    retry: false,
+  });
+  const indexing = index.data && !index.data.complete && index.data.state !== 'off' ? index.data : null;
+
   const go = (next: SearchPageParams) => {
     void navigate({ to: '/events/search', search: parseSearchPageParams({ ...next }) });
   };
@@ -96,6 +106,7 @@ export function useSearchPage() {
     clearFilters: () => go({ q }),
     monitors: monitors.data ?? [],
     monitorName,
+    indexing,
     search,
     searching: search.isFetching && !search.data,
     found: search.data ?? null,

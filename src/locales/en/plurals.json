@@ -101,6 +101,8 @@
   "{{hours}}h ago · {{count}} event_other": "{{hours}}h ago · {{count}} events",
   "24-hour event activity, peak {{count}} events per hour_one": "24-hour event activity, peak {{count}} event per hour",
   "24-hour event activity, peak {{count}} events per hour_other": "24-hour event activity, peak {{count}} events per hour",
+  "About {{count}} event_one": "About {{count}} event",
+  "About {{count}} event_other": "About {{count}} events",
   "Applied to {{count}} event_one": "Applied to {{count}} event",
   "Applied to {{count}} event_other": "Applied to {{count}} events",
   "Archive {{count}} listed events?_one": "Archive {{count}} listed events?",

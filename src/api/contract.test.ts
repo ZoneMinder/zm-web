@@ -365,6 +365,7 @@ const CALLS: Record<string, Record<string, Call>> = {
     searchEvents: { args: [{ q: 'red van', k: 20 }] },
     similarEvents: { args: [1, 20] },
     getSearchStatus: { args: [] },
+    getSearchIndexProgress: { args: [] },
   },
   servers: {
     listServers: { args: [] },

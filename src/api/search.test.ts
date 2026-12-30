@@ -6,8 +6,8 @@ import { getSearchStatus, searchEvents, similarEvents } from './search';
 
 setupMockServer();
 
-const OFF = { kind: 'SERVICE_UNAVAILABLE_ERROR', error_message: 'service unavailable: event search is disabled', code: null, details: [] };
-const HIT = { event_id: 101, ts: 1787302842, score: 0.9, snippet: 'A red van at the gate', url: '/api/v3/events/101' };
+const OFF = { kind: 'SERVICE_UNAVAILABLE_ERROR', error_message: 'service unavailable: Event search is switched off.', code: null, details: [], reason: 'Event search is switched off.' };
+const HIT = { event_id: 101, monitor_id: 1, ts: 1787302842, score: 0.9, snippet: 'A red van at the gate', url: '/api/v3/events/101' };
 
 describe('searchEvents', () => {
   it('sends the question and its filters, and returns what the server found', async () => {
@@ -21,17 +21,9 @@ describe('searchEvents', () => {
     expect(outcome).toEqual({ off: false, answer: null, count: null, citations: [HIT], backend: 'mariadb' });
   });
 
-  it('reports search as off instead of failing, with the reason when there is one', async () => {
+  it('reports search as off instead of failing, with the reason', async () => {
     server.use(http.get('/api/v3/search', () => HttpResponse.json(OFF, { status: 503 })));
-    expect(await searchEvents({ q: 'van' })).toEqual({ off: true, reason: null });
-
-    server.use(http.get('/api/v3/search', () => HttpResponse.json({ ...OFF, reason: 'MySQL has no VECTOR type' }, { status: 503 })));
-    expect(await searchEvents({ q: 'van' })).toEqual({ off: true, reason: 'MySQL has no VECTOR type' });
-  });
-
-  it('reads a 200 from a server with no search index as off', async () => {
-    server.use(http.get('/api/v3/search', () => HttpResponse.json({ citations: [], backend: 'none', reason: 'no index' })));
-    expect(await searchEvents({ q: 'van' })).toEqual({ off: true, reason: 'no index' });
+    expect(await searchEvents({ q: 'van' })).toEqual({ off: true, reason: 'Event search is switched off.' });
   });
 
   it('leaves a 503 that zm-api did not write as a failure', async () => {
@@ -75,22 +67,22 @@ describe('similarEvents', () => {
 });
 
 describe('getSearchStatus', () => {
-  const answer = (body: object, status: number) =>
-    server.use(http.get('/api/v3/events/0/similar', () => HttpResponse.json(body, { status })));
+  const answer = (body: object, status = 200) =>
+    server.use(http.get('/api/v3/search/status', () => HttpResponse.json(body, { status })));
 
-  it('is on when the server looks for event 0 and does not find it', async () => {
-    answer({ kind: 'EVENT_NOT_FOUND_ERROR', error_message: 'EVENT not found' }, 404);
+  it('is on when the server says so', async () => {
+    answer({ enabled: true, backend: 'mariadb' });
     expect(await getSearchStatus()).toEqual({ on: true, reason: null });
   });
 
-  it('is off when the server says so', async () => {
-    answer({ ...OFF, reason: 'switched off' }, 503);
-    expect(await getSearchStatus()).toEqual({ on: false, reason: 'switched off' });
+  it('is off with the server\'s reason', async () => {
+    answer({ enabled: false, backend: 'none', reason: 'This database cannot hold vectors.' });
+    expect(await getSearchStatus()).toEqual({ on: false, reason: 'This database cannot hold vectors.' });
   });
 
-  it('is off on a zm-api without the route', async () => {
-    answer({ kind: 'NOT_FOUND_ERROR', error_message: 'No route for GET /api/v3/events/0/similar' }, 404);
-    expect(await getSearchStatus()).toEqual({ on: false, reason: null });
+  it('is off on a zm-api without the route, and says it needs a newer one', async () => {
+    answer({ kind: 'NOT_FOUND_ERROR', error_message: 'No route for GET /api/v3/search/status' }, 404);
+    expect(await getSearchStatus()).toEqual({ on: false, reason: 'This page needs a newer zm-api.' });
   });
 
   it('fails when it cannot tell', async () => {

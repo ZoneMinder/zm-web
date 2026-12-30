@@ -21,7 +21,8 @@ silently doing nothing.
   text that matched and plays the event from that moment, and "More like
   this" finds similar events. The search and its filters stay in the address
   bar. It shows in the menu only when event search is on in zm-api, which
-  needs MariaDB 11.8 or newer and zm-next's descriptions.
+  needs MariaDB 11.8 or newer, and it reads zm-next's descriptions, notes
+  and tags.
 
 ## [1.0.0-alpha.1] - 2026-12-28
 
