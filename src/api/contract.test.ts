@@ -691,6 +691,7 @@ describe('monitor editor fields match UpdateMonitorRequest', () => {
   // Request properties neither editor offers, each for a reason, so a new
   // column the request starts accepting fails here until someone places it.
   const NOT_EDITED: Record<string, string> = {
+    function: 'replaced by Capturing, Analysing and Recording; it changes nothing',
     analysis_image_opacity: 'in no legacy form and read by no 1.39.41 daemon',
     object_detection: 'in no legacy form and read by no 1.39.41 daemon',
     object_detection_model: 'in no legacy form and read by no 1.39.41 daemon',
