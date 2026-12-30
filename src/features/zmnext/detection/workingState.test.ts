@@ -23,9 +23,10 @@ describe('workingState', () => {
     ['a camera that fails beats a part that is missing', on, health({ streams: [badStream], degraded: [badPart] }), known, 'camera'],
     ['a stream that recovered', on, health({ streams: [{ ...badStream, state: 'streaming' }] }), known, 'ok'],
     ['a part missing', on, health({ degraded: [badPart] }), known, 'degraded'],
-    ['something zm-api says is wrong', on, health({ problems: ['The GPU failed.'] }), known, 'problem'],
+    ['something zm-api says is wrong', on, health({ problems: [{ text: 'The GPU failed.', stops_recording: false }] }), known, 'problem'],
+    ['what stops recording beats a part that is missing', on, health({ degraded: [badPart], problems: [{ text: 'No disk.', stops_recording: true }] }), known, 'notRecording'],
     ['no model to detect with', on, health(), { ...known, noModel: true }, 'problem'],
-    ['a camera that fails beats what zm-api says', on, health({ streams: [badStream], problems: ['The GPU failed.'] }), known, 'camera'],
+    ['a camera that fails beats what zm-api says', on, health({ streams: [badStream], problems: [{ text: 'The GPU failed.', stops_recording: false }] }), known, 'camera'],
     ['all well', on, health(), known, 'ok'],
   ] as const)('%s', (_name, monitor, h, flags, kind) => {
     expect(workingState(monitor, h, flags).kind).toBe(kind);

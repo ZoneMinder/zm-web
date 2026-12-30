@@ -48,6 +48,10 @@ silently doing nothing.
   each model's license, and warns that AGPL-3.0 has conditions to check. The
   default confidence follows the chosen model. A confidence you set yourself
   stays.
+- A problem that stops a zm-next monitor recording shows in red, above the
+  others. Older zm-api versions don't say which those are, and all stay amber.
+- On a phone held sideways, a notice on the watch page scrolls away and leaves
+  the picture its full size.
 
 ### Fixed
 

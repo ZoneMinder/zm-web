@@ -36,6 +36,7 @@ function say(working: Working, boxes: DetectionBoxes, t: TFunction): string {
       reason: [streamStateText(t, working.stream.state), working.stream.error].filter(Boolean).join('. '),
     });
     case 'degraded': return effectText(t, working.part.effect, working.part.component);
+    case 'notRecording': return t('Not recording, for the reason shown on this page.');
     case 'problem':
     case 'ok': {
       const things = inView(boxes, t);
@@ -61,7 +62,7 @@ export function WorkingLine({ page }: { page: DetectionPageState }) {
         <p className={clsx('break-words', TEXT[working.tone])}>
           {say(working, page.boxes, t)}
           {off && canEdit && <> <Link {...watch} search={{ edit: true, tab: off }} className="text-accent underline">{t('Change')}</Link></>}
-          {working.tone === 'danger' && <> <Link {...watch} className="text-accent underline">{t('Open watch page')}</Link></>}
+          {working.tone === 'danger' && working.kind !== 'notRecording' && <> <Link {...watch} className="text-accent underline">{t('Open watch page')}</Link></>}
         </p>
         {lastEvent && (
           <p className="text-fg-muted">

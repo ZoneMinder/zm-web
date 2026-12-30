@@ -58,7 +58,7 @@ async function withZmNext(page: Page, { ill = false } = {}) {
   await page.route(`**/api/v3/monitors/${MON}/zmnext`, (route) => route.fulfill({ json: {
     monitor_id: MON, supervised: true, worker: { state: 'running', failure_reason: null, restart_count: 0 },
     live: { state: 'running', streams: { 0: { state: 'streaming' } }, degraded: {} },
-    ...(ill && { problems: [PROBLEM] }),
+    ...(ill && { problems: [PROBLEM], problem_details: [{ text: PROBLEM, stops_recording: true }] }),
   } }));
   await page.route(`**/api/v3/monitors/${MON}/pipeline`, (route) => route.fulfill({ json: {
     monitor_id: MON, stored: false, graph: { plugins: [{ id: 'detect', kind: 'decode_detect', cfg: {} }] }, no_model: ill ? NO_MODEL : null,
@@ -106,8 +106,7 @@ test.describe('Detection page', () => {
     test(`${skin}: says why a camera detects nothing, and what a model asks @flow:detection.explain @skin:${skin} @route:monitors.detection`, async ({ loggedInPage: page }) => {
       const saved = await withZmNext(page, { ill: true });
       await gotoSkin(page, `/monitors/${MON}/detection`, skin);
-      await expect(page.getByRole('alert')).toContainText(PROBLEM);
-      await expect(page.getByRole('alert')).toContainText(NO_MODEL.message);
+      await expect(page.getByRole('alert')).toContainText([PROBLEM, NO_MODEL.message]);
       expect(await seriousFaults(page, skin)).toEqual([]);
 
       // With the keyboard alone. The page is on plain http, but localhost has a clipboard; take it away as another host would.
@@ -141,6 +140,19 @@ test.describe('Detection page', () => {
       await page.setViewportSize({ width: 360, height: 740 });
       await expect(alert).toBeInViewport({ ratio: 1 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(361);
+
+      if (skin === 'classic') return;
+      // Sideways the notice fills a phone. It scrolls away and leaves the picture its full size.
+      for (const [width, height] of [[740, 360], [844, 390]]) {
+        await page.setViewportSize({ width, height });
+        const stage = page.getByTestId('watch-stage');
+        await expect.poll(async () => {
+          const region = (await page.getByTestId('watch-scroll').boundingBox())!;
+          return region.height < height && (await stage.boundingBox())!.height > region.height * 0.9;
+        }).toBe(true);
+        await stage.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+        await expect(stage).toBeInViewport({ ratio: 0.98 });
+      }
     });
   }
 });

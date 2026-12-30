@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getZmNextStatus, streamMonitorEvents, type WorkerLiveStatus, type ZmNextStatus } from '@/api/zmnext';
+import { getZmNextStatus, streamMonitorEvents, type WorkerLiveStatus, type ZmNextProblem, type ZmNextStatus } from '@/api/zmnext';
 import { useEventStream } from '@/hooks/useEventStream';
 import type { ServerSentEvent } from '@/api/client';
 import type { Monitor } from '@/types';
 import { usesZmNext } from './engine';
-import { workerHealth, type WorkerHealth } from './workerHealth';
+import { problemsOf, workerHealth, type WorkerHealth } from './workerHealth';
 
 /** The stream reports what the worker says; this catches a process that never spoke. */
 export const ZMNEXT_STATUS_POLL_MS = 30_000;
@@ -19,12 +19,10 @@ const statusQuery = (monitor: Monitor | undefined) => queryOptions({
   refetchInterval: ZMNEXT_STATUS_POLL_MS,
 });
 
-const NO_PROBLEMS: string[] = [];
-
 /** What zm-api says is wrong with a monitor. It polls, and opens no stream of its own beside {@link useZmNextStatus}. */
-export function useZmNextProblems(monitor: Monitor): string[] {
+export function useZmNextProblems(monitor: Monitor): ZmNextProblem[] {
   const { data } = useQuery(statusQuery(monitor));
-  return (usesZmNext(monitor) && data?.problems) || NO_PROBLEMS;
+  return usesZmNext(monitor) && data ? problemsOf(data) : [];
 }
 
 export interface ZmNextStatusState {

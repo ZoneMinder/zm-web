@@ -43,7 +43,7 @@ let described: boolean;
 /** Every question about zm-next, and every write. */
 let calls: unknown[];
 let zones: ReturnType<typeof makeZone>[];
-let status: { supervised: boolean; worker: object | null; live: object | null; problems?: string[] } | null;
+let status: { supervised: boolean; worker: object | null; live: object | null; problems?: string[]; problem_details?: object[] } | null;
 /** What `/zmnext/models` answers. The first is from a zm-api that says no licences and no default. */
 let models: { models: object[]; default?: string; no_model?: object | null };
 /** The same for the pipeline. */
@@ -492,6 +492,21 @@ describe.each(SKINS)('why it detects nothing, %s', (skin) => {
     expect(alert).toHaveTextContent(PROBLEM);
     expect(alert).toHaveTextContent('The GPU can\'t be used for this camera.');
     await waitFor(async () => expect(await working()).toHaveTextContent('Running, with the problem shown on this page.'));
+  });
+
+  it('shows what stops recording first and in red, and the rest in amber', async () => {
+    const minor = 'Events aren\'t described: no provider is set.';
+    status!.problems = [minor, PROBLEM];
+    status!.problem_details = [{ text: minor, stops_recording: false }, { text: PROBLEM, stops_recording: true }];
+    live.boxes = { detection: [{ label: 'person', confidence: 0.9 }], motion: [], refused: false };
+    open({}, { skin });
+    const [first, second] = await screen.findAllByRole('alert', {}, { timeout: 5_000 });
+    expect(first).toHaveTextContent(PROBLEM);
+    expect(first).not.toHaveTextContent(minor);
+    expect(first.closest('.border-danger')).not.toBeNull();
+    expect(second).toHaveTextContent(minor);
+    expect(second.closest('.border-warn')).not.toBeNull();
+    await waitFor(async () => expect(await working()).toHaveTextContent('Not recording, for the reason shown on this page.'));
   });
 
   it('says that no model is installed, with the command that fetches one', async () => {

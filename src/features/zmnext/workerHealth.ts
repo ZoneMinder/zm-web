@@ -1,4 +1,4 @@
-import type { StreamHealth, ZmNextStatus } from '@/api/zmnext';
+import type { StreamHealth, ZmNextProblem, ZmNextStatus } from '@/api/zmnext';
 
 /**
  * - `failed`: the process is up, but its pipeline would not start.
@@ -19,7 +19,7 @@ export interface WorkerHealth {
   /** Parts the worker is running without. */
   degraded: Array<{ component: string; effect: string }>;
   /** What zm-api says is wrong, in its words. The worker can be running all the same. */
-  problems: string[];
+  problems: ZmNextProblem[];
   restarts: number;
   version: string | null;
 }
@@ -52,6 +52,11 @@ function workerState(status: ZmNextStatus): WorkerState {
   }
 }
 
+/** An older zm-api doesn't say what a problem stops. */
+export function problemsOf(status: ZmNextStatus): ZmNextProblem[] {
+  return status.problem_details ?? (status.problems ?? []).map((text) => ({ text, stops_recording: false }));
+}
+
 export function workerHealth(status: ZmNextStatus): WorkerHealth {
   const state = workerState(status);
   const up = state === 'running' || state === 'starting' || state === 'failed';
@@ -61,7 +66,7 @@ export function workerHealth(status: ZmNextStatus): WorkerHealth {
     reason: status.worker?.failure_reason ?? (state === 'failed' ? live?.reason : null) ?? null,
     streams: Object.entries(live?.streams ?? {}).map(([id, stream]) => ({ ...stream, id })),
     degraded: Object.entries(live?.degraded ?? {}).map(([component, effect]) => ({ component, effect })),
-    problems: status.problems ?? [],
+    problems: problemsOf(status),
     restarts: status.worker?.restart_count ?? 0,
     version: status.live?.zm_next_version ?? null,
   };

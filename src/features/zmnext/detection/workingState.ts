@@ -9,6 +9,7 @@ export type Working =
   | { kind: 'down'; tone: 'danger'; reason: string | null }
   | { kind: 'camera'; tone: 'danger'; stream: WorkerHealth['streams'][number] }
   | { kind: 'degraded'; tone: 'warn'; part: WorkerHealth['degraded'][number] }
+  | { kind: 'notRecording'; tone: 'danger' }
   | { kind: 'problem'; tone: 'warn' }
   | { kind: 'ok'; tone: 'ok' };
 
@@ -32,6 +33,7 @@ export function workingState(
   if (health.state !== 'running') return { kind: 'down', tone: 'danger', reason: health.reason };
   const stream = health.streams.find((s) => s.state !== 'streaming');
   if (stream) return { kind: 'camera', tone: 'danger', stream };
+  if (health.problems.some((p) => p.stops_recording)) return { kind: 'notRecording', tone: 'danger' };
   if (health.degraded.length > 0) return { kind: 'degraded', tone: 'warn', part: health.degraded[0] };
   if (noModel || health.problems.length > 0) return { kind: 'problem', tone: 'warn' };
   return { kind: 'ok', tone: 'ok' };

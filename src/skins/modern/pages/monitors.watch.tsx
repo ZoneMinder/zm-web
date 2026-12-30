@@ -88,6 +88,9 @@ const modeBtn = (active: boolean) =>
       : 'bg-surface text-fg-dim border-border-subtle hover:text-fg hover:border-border',
   );
 
+/** The least height worth giving the picture beside the rail. */
+const MIN_ROW_PX = 320;
+
 /**
  * Watch — the modern skin.
  *
@@ -123,6 +126,7 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
   const activityLog = useActivityLog();
   const [stageRef, box] = useMeasuredBox<HTMLDivElement>();
   const [regionRef, region] = useMeasuredBox<HTMLDivElement>();
+  const [noticeRef, notice] = useMeasuredBox<HTMLDivElement>();
   // Legacy's watch page filters the monitors it walks with the console's
   // filter bar (watch.php:257-272). Here the bar sits behind a disclosure
   // and the page applies the shared selections whether it is open or not,
@@ -230,6 +234,11 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
     aspectRatio: aspect,
     maxHeight: isFullscreen ? '100dvh' : region.height || undefined,
   };
+
+  // Beside the rail, the picture gives way to a notice above it while enough
+  // is left. On a phone held sideways the notice scrolls away instead.
+  const besideNotice = region.height - notice.height;
+  const rowHeight = besideNotice < MIN_ROW_PX ? region.height : besideNotice;
 
   // The live alarm state, when zmc reports it: the word, and its tone.
   const alarmLabel = (s: AlarmState): string => {
@@ -1118,16 +1127,19 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
           </div>
         )}
 
-        {/* The editor covers this page and has its own. */}
-        {!editorOpen && <MonitorWorkerNotice monitor={monitor} className="shrink-0 border-b" />}
-
         {/* The stage and rail fill the region exactly; the events table
             follows below them, so the picture never ends below the fold and
             the table is one scroll away, where legacy puts it. */}
         <div ref={regionRef} className="flex-1 min-h-0 overflow-y-auto" data-testid="watch-scroll">
+        {/* The editor covers this page and has its own. */}
+        <div ref={noticeRef}>{!editorOpen && <MonitorWorkerNotice monitor={monitor} className="border-b" />}</div>
         {/* Fullscreen takes this whole region, rail included, as legacy's
             Fullscreen takes `#content` with the PTZ panel. */}
-        <div ref={contentRef} className="flex flex-col md:landscape:flex-row md:landscape:h-full overflow-y-auto bg-bg">
+        <div
+          ref={contentRef}
+          className="flex flex-col md:landscape:flex-row md:landscape:h-(--row) overflow-y-auto bg-bg"
+          style={{ '--row': rowHeight > 0 ? `${rowHeight}px` : '100%' } as CSSProperties}
+        >
           {/* The picture takes the frame; the rail scrolls beside it. A phone
               or an upright screen has no room for both, so the rail follows
               below and scrolls with the page. */}

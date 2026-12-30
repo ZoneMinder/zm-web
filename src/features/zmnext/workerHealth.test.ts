@@ -24,8 +24,12 @@ describe('workerHealth', () => {
 
   it('passes on what zm-api says is wrong, whatever the worker does', () => {
     const problems = ['Nothing is recorded.'];
-    expect(workerHealth(status({ problems })).problems).toEqual(problems);
-    expect(workerHealth(status({ problems, worker: null, live: null })).problems).toEqual(problems);
+    const shown = [{ text: problems[0], stops_recording: false }];
+    expect(workerHealth(status({ problems })).problems).toEqual(shown);
+    expect(workerHealth(status({ problems, worker: null, live: null })).problems).toEqual(shown);
+    // A newer zm-api says the same with more to it.
+    const details = [{ text: problems[0], stops_recording: true }];
+    expect(workerHealth(status({ problems, problem_details: details })).problems).toEqual(details);
   });
 
   it.each([
