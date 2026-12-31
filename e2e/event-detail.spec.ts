@@ -260,6 +260,9 @@ test.describe('Event detail, end of an event', () => {
         return route.fulfill({ status: 204, body: '' });
       });
       await gotoSkin(page, `/events/${OLDER}`, skin);
+      // Seeded events have no files. The line that says so comes late and moves
+      // the buttons down, so a click before it can hit the one above Delete.
+      await expect(page.getByText(/^Event was not found at/)).toBeVisible();
 
       await page.getByRole('button', { name: /^delete( event)?$/i }).first().click();
       const dialog = page.getByRole('dialog', { name: 'Delete Event' });
