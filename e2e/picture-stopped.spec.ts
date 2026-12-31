@@ -19,6 +19,20 @@ const stopped = (page: Page) => page.getByTestId('picture-stopped').filter({ has
 test.describe('A picture that stopped', () => {
   test.skip(seededOnly.condition, seededOnly.reason);
 
+  // What the players were doing, for a failure in a browser not at hand.
+  test.afterEach(async ({ loggedInPage: page }, testInfo) => {
+    if (testInfo.status === testInfo.expectedStatus) return;
+    const videos = await page.evaluate(() => [...document.querySelectorAll('video')].map((v) => ({
+      paused: v.paused, readyState: v.readyState, width: v.videoWidth, clock: v.currentTime,
+      counted: v.getVideoPlaybackQuality?.().totalVideoFrames, error: v.error?.message,
+      tracks: v.srcObject instanceof MediaStream
+        ? v.srcObject.getTracks().map((t) => `${t.kind} ${t.readyState}${t.muted ? ' muted' : ''}`)
+        : null,
+    })));
+    const sent = await page.evaluate(() => window.e2ePictures);
+    await testInfo.attach('players', { body: JSON.stringify({ sent, videos }), contentType: 'text/plain' });
+  });
+
   for (const skin of SKINS) {
     test(`${skin}: the watch page says since when, and takes it back @flow:watch.picture-stopped @skin:${skin} @route:monitors.watch`, async ({
       loggedInPage: page,
