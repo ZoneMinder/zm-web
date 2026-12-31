@@ -154,8 +154,9 @@ test.describe('Mobile (390 px)', () => {
   }
 
   // On its side a phone shows little but the picture, so a swipe over the
-  // picture has to scroll. The swipe is Chrome's own (over CDP):
-  // Playwright's touchscreen only taps.
+  // picture has to scroll. The finger moves over the Chrome DevTools Protocol:
+  // Playwright's touchscreen only taps, and Chrome's ready-made swipe
+  // (synthesizeScrollGesture) scrolls nothing in the Linux Chrome of the CI.
   test('modern: a swipe over the watch picture scrolls to the details @route:monitors.watch', async ({
     loggedInPage: page, browserName,
   }) => {
@@ -169,15 +170,16 @@ test.describe('Mobile (390 px)', () => {
     });
     const box = (await page.getByTestId('watch-stage').boundingBox())!;
     const cdp = await page.context().newCDPSession(page);
+    const x = box.x + box.width / 4;
+    const bottom = box.y + box.height * 0.9;
     // Chrome drops a swipe when what lies under the finger is replaced, as when
     // the player goes from "Stream not active" to connecting. So swipe again.
     await expect(async () => {
-      await cdp.send('Input.synthesizeScrollGesture', {
-        x: box.x + box.width / 4,
-        y: box.y + box.height * 0.9,
-        yDistance: -180,
-        gestureSourceType: 'touch',
-      });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: bottom }] });
+      for (let moved = 15; moved <= 180; moved += 15) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: bottom - moved }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       const scrolled = await page.getByTestId('watch-scroll').evaluate((el) => el.scrollTop);
       expect(scrolled).toBeGreaterThan(100);
     }).toPass({ timeout: 15_000 });
