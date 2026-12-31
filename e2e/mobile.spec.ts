@@ -173,14 +173,17 @@ test.describe('Mobile (390 px)', () => {
     });
     const box = (await page.getByTestId('watch-stage').boundingBox())!;
     const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Input.synthesizeScrollGesture', {
-      x: box.x + box.width / 4,
-      y: box.y + box.height * 0.9,
-      yDistance: -180,
-      gestureSourceType: 'touch',
-    });
-    await expect
-      .poll(() => page.getByTestId('watch-scroll').evaluate((el) => el.scrollTop))
-      .toBeGreaterThan(100);
+    // Chrome drops a swipe when what lies under the finger is replaced, as when
+    // the player goes from "Stream not active" to connecting. So swipe again.
+    await expect(async () => {
+      await cdp.send('Input.synthesizeScrollGesture', {
+        x: box.x + box.width / 4,
+        y: box.y + box.height * 0.9,
+        yDistance: -180,
+        gestureSourceType: 'touch',
+      });
+      const scrolled = await page.getByTestId('watch-scroll').evaluate((el) => el.scrollTop);
+      expect(scrolled).toBeGreaterThan(100);
+    }).toPass({ timeout: 15_000 });
   });
 });
