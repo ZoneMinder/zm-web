@@ -198,7 +198,11 @@ describe('videoPicture', () => {
 
   it('is the clock in a browser that does not count', () => {
     expect(videoPicture(video({ currentTime: 5.5 }))).toBe(5.5);
-    expect(videoPicture(video({ currentTime: 5.5, frames: 0 }))).toBe(5.5);
+  });
+
+  it('is no picture while a browser that counts has counted none, though the clock runs', () => {
+    expect(videoPicture(video({ currentTime: 5.5, frames: 0 }))).toBe(0);
+    expect(videoPicture(Object.assign(video({ currentTime: 5.5 }), { mozPaintedFrames: 0 }))).toBe(0);
   });
 
   // hls.js after a decode error: paused, though nobody pressed Pause.

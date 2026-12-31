@@ -70,12 +70,15 @@ export function usePictureStopped(active: boolean, source: number | string, pict
 
 /**
  * The pictures a player has shown. Not its clock where the browser counts
- * them: over WebRTC the clock runs on after the last picture. Firefox counts
- * a WebRTC stream's only in a property of its own.
+ * them, not even while the count is zero: over WebRTC the clock runs on
+ * without pictures. Firefox counts a WebRTC stream's only in a property of
+ * its own.
  */
 export function videoPicture(video: (HTMLVideoElement & { mozPaintedFrames?: number }) | null): number | null {
   if (!video) return null;
   // Paused by hand. One that paused with an error, or empty, has stopped.
   if (video.paused && !video.error && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return null;
-  return video.getVideoPlaybackQuality?.().totalVideoFrames || video.mozPaintedFrames || video.currentTime;
+  const counted = video.getVideoPlaybackQuality?.().totalVideoFrames;
+  if (counted === undefined && video.mozPaintedFrames === undefined) return video.currentTime;
+  return counted || video.mozPaintedFrames || 0;
 }
