@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { expect, gotoSkin, type Skin } from '../fixtures';
 
 declare global {
   interface Window {
@@ -79,6 +80,18 @@ export async function withCamera(page: Page, { sound = false } = {}): Promise<bo
     });
   }, sound);
   return page.evaluate(() => 'captureStream' in HTMLCanvasElement.prototype);
+}
+
+/**
+ * Opens a monitor and waits until its pictures move. Safari's engine on Linux
+ * now and then takes only the first picture of a canvas stream, however many
+ * the canvas sends; opening the page again helps.
+ */
+export async function watchCamera(page: Page, monitorId: number, skin: Skin): Promise<void> {
+  await expect(async () => {
+    await gotoSkin(page, `/monitors/${monitorId}`, skin);
+    await expect(page.getByTitle('Viewing FPS')).toHaveText(/\d/, { timeout: 10_000 });
+  }).toPass({ timeout: 30_000 });
 }
 
 /** 0 stops the pictures and leaves the session up, as a camera that dies does. */

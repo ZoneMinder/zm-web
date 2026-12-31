@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, eventLink, gotoSkin, SKINS, seededOnly } from './fixtures';
-import { cameraSends, withCamera } from './helpers/camera';
+import { cameraSends, watchCamera, withCamera } from './helpers/camera';
 import { SEED } from './seed/seed-data';
 
 /**
@@ -161,8 +161,7 @@ test.describe('Mobile (390 px)', () => {
   // The bars that hold them hid what didn't fit, and nothing scrolled to it.
   test('modern: every control of the watch page can be reached @route:monitors.watch', async ({ loggedInPage: page }) => {
     test.skip(!(await withCamera(page, { sound: true })), 'no canvas streams in this browser');
-    await gotoSkin(page, `/monitors/${SEED.monitors.frontDoor}`, 'modern');
-    await expect(page.getByTitle('Viewing FPS')).toHaveText(/\d/, { timeout: 15_000 });
+    await watchCamera(page, SEED.monitors.frontDoor, 'modern');
     for (const name of ['Unmute', 'Fullscreen', 'Pause', 'Stop', 'Force Alarm', 'Edit configuration']) {
       const button = page.getByRole('button', { name, exact: true });
       await expect(button).toBeVisible();
@@ -192,11 +191,10 @@ test.describe('Mobile (390 px)', () => {
   for (const skin of SKINS) {
     test(`${skin}: a picture that stopped says so inside the picture @route:monitors.watch`, async ({ loggedInPage: page }) => {
       test.skip(!(await withCamera(page)), 'no canvas streams in this browser');
-      await gotoSkin(page, `/monitors/${SEED.monitors.frontDoor}`, skin);
-      await expect(page.getByTitle('Viewing FPS')).toHaveText(/\d/, { timeout: 15_000 });
+      await watchCamera(page, SEED.monitors.frontDoor, skin);
       await cameraSends(page, 0);
       const words = page.getByText(/^No picture since \d/);
-      await expect(words).toBeVisible({ timeout: 12_000 });
+      await expect(words).toBeVisible({ timeout: 20_000 });
       const stage = (await page.getByTestId('watch-stage').boundingBox())!;
       const box = (await words.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(stage.x);

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, gotoSkin, SKINS, seededOnly } from './fixtures';
-import { cameraSends, picturesSent, withCamera } from './helpers/camera';
+import { cameraSends, picturesSent, watchCamera, withCamera } from './helpers/camera';
 import { SEED } from './seed/seed-data';
 
 /**
@@ -38,14 +38,14 @@ test.describe('A picture that stopped', () => {
       loggedInPage: page,
     }) => {
       test.skip(!(await withCamera(page)), 'no canvas streams in this browser');
-      await gotoSkin(page, `/monitors/${MON}`, skin);
+      await watchCamera(page, MON, skin);
       const fps = page.getByTitle('Viewing FPS');
-      await expect(fps).toHaveText(/\d/, { timeout: 15_000 });
       if (skin === 'modern') await expect(live(page)).toBeVisible();
       await expect(stopped(page)).toHaveCount(0);
 
       await cameraSends(page, 0);
-      await expect(stopped(page)).toBeVisible({ timeout: 12_000 });
+      // Five seconds, or fifteen when it stopped before its pace was known.
+      await expect(stopped(page)).toBeVisible({ timeout: 20_000 });
       await expect(live(page)).toHaveCount(0);
       await expect(page.getByText(/^View: |^\d+(\.\d+)? fps$/).and(fps)).toHaveCount(0);
 
@@ -57,8 +57,7 @@ test.describe('A picture that stopped', () => {
 
     test(`${skin}: a slow camera and a paused player are left alone @route:monitors.watch`, async ({ loggedInPage: page }) => {
       test.skip(!(await withCamera(page)), 'no canvas streams in this browser');
-      await gotoSkin(page, `/monitors/${MON}`, skin);
-      await expect(page.getByTitle('Viewing FPS')).toHaveText(/\d/, { timeout: 15_000 });
+      await watchCamera(page, MON, skin);
       // Fails as soon as a warning shows, however short.
       const warned = page.getByTestId('picture-stopped').getByText(NO_PICTURE)
         .waitFor({ state: 'attached', timeout: 25_000 }).then(() => true, () => false);
