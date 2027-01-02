@@ -90,6 +90,7 @@ const LEGACY_ORDER: ReadonlyArray<
   { key: 'ai_datasets', to: '/settings/ai/datasets' },
   { key: 'ai_models', to: '/settings/ai/models' },
   { key: 'ai_classes', to: '/settings/ai/classes' },
+  { key: 'vision', to: '/settings/vision' },
   { key: 'state', to: '/settings/state' },
 ];
 
@@ -99,6 +100,8 @@ export const DEFAULT_OPTIONS_TAB = 'system';
 export function buildOptionsTabs(
   categories: readonly CategoryCount[],
   x10Enabled: boolean,
+  /** zm-api can describe events. Ours, not legacy's. */
+  visionOffered = false,
 ): OptionsTab[] {
   const visible = visibleCategories(categories, x10Enabled);
   // Preserve the backend's spelling (`MQTT`) — it is the filter value.
@@ -109,6 +112,7 @@ export function buildOptionsTabs(
 
   for (const entry of LEGACY_ORDER) {
     if ('to' in entry) {
+      if (entry.key === 'vision' && !visionOffered) continue;
       tabs.push({ kind: 'page', key: entry.key, to: entry.to });
       continue;
     }
@@ -168,6 +172,7 @@ export function optionsTabLabel(t: TFunction, key: string): string {
     case 'ai_datasets': return t('AI Datasets');
     case 'ai_models': return t('AI Models');
     case 'ai_classes': return t('AI Classes');
+    case 'vision': return t('Event Descriptions');
     case 'state': return t('Run State');
     default: return key;
   }

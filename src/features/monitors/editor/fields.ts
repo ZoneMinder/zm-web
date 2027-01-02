@@ -303,15 +303,6 @@ export function buildTabs(t: Translate): TabDef[] {
     { value: 'Always',   label: t('Always') },
   ];
 
-  const FUNCTION_OPTIONS = [
-    { value: 'None',    label: t('None') },
-    { value: 'Monitor', label: t('Monitor — live view, no recording') },
-    { value: 'Modect',  label: t('Modect — record on motion') },
-    { value: 'Record',  label: t('Record — continuous') },
-    { value: 'Mocord',  label: t('Mocord — continuous + motion-tag') },
-    { value: 'Nodect',  label: t('Nodect — no motion, no record') },
-  ];
-
   const MONITOR_TYPE_OPTIONS = [
     { value: 'Ffmpeg',  label: t('FFmpeg') },
     { value: 'Remote',  label: t('Remote (HTTP MJPEG)') },
@@ -578,9 +569,6 @@ export function buildTabs(t: Translate): TabDef[] {
         { kind: 'select',    key: 'type',         label: t('Source type'), options: MONITOR_TYPE_OPTIONS,
           storedOnlyOptions: MONITOR_TYPE_REMOVED,
           help: t('Backend used to ingest the camera feed. The Source tab changes with it.') },
-        { kind: 'select',    key: 'function',     label: t('Function'),
-          options: FUNCTION_OPTIONS,
-          help: t('Master switch that controls how the monitor captures, analyses, and records.') },
         { kind: 'select',    key: 'importance',   label: t('Importance'), options: IMPORTANCE_OPTIONS },
         { kind: 'toggle',    key: 'decoding_enabled', label: t('Decoding enabled'),
           help: t('Off skips decoding entirely — no live view, no motion detection; passthrough recording still works.') },

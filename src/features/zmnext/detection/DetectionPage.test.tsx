@@ -6,6 +6,8 @@ import { http, HttpResponse } from 'msw/http';
 import { renderRoute, type RenderRouteOptions } from '@/test/renderRoute';
 import { setupMockServer, server, db } from '@/test/msw/server';
 import { makeEvent, makeMonitor, makeZone } from '@/test/fixtures';
+import { visionSettings } from '@/test/fixtures/vision';
+import type { MonitorVision } from '@/api/vision';
 import type { SkinId } from '@/skins/types';
 import { useAuthStore } from '@/stores/auth';
 
@@ -43,10 +45,18 @@ let described: boolean;
 /** Every question about zm-next, and every write. */
 let calls: unknown[];
 let zones: ReturnType<typeof makeZone>[];
-let status: { supervised: boolean; worker: object | null; live: object | null } | null;
+let status: { supervised: boolean; worker: object | null; live: object | null; problems?: string[]; problem_details?: object[] } | null;
+/** What `/zmnext/models` answers. The first is from a zm-api that says no licences and no default. */
+let models: { models: object[]; default?: string; no_model?: object | null };
+/** The same for the pipeline. */
+let pipelineNoModel: object | undefined;
 let events: ReturnType<typeof makeEvent>[];
 
-const answer = () => ({ ...stored, defaults: DEFAULTS, effective: { ...DEFAULTS, ...stored.settings } });
+/** The detector in the pipeline. */
+let ownGraph: object;
+let defaults: Record<string, unknown>;
+
+const answer = () => ({ ...stored, defaults, effective: { ...defaults, ...stored.settings } });
 const list = (items: unknown[]) => HttpResponse.json({ items, total: items.length, per_page: 100, current_page: 1, last_page: 1 });
 
 beforeEach(() => {
@@ -60,20 +70,24 @@ beforeEach(() => {
   zones = [];
   status = { supervised: true, worker: RUNNING, live: { state: 'running', streams: { 0: { state: 'streaming' } }, degraded: {} } };
   events = [];
+  models = { models: [
+    { name: 'yolo26n.onnx', class_names: ['person', 'bicycle', 'car'] }, { name: 'plates.onnx', class_names: ['plate'], input_size: 320 },
+  ] };
+  pipelineNoModel = undefined;
+  ownGraph = { model_path: '/m/yolo26n.onnx', hw: 'auto', input_size: 640, conf_threshold: 0.35 };
+  defaults = DEFAULTS;
   const gone = () => HttpResponse.json({ error: 'no' }, { status: 404 });
   server.use(
     http.get('/api/v3/zmnext/plugins', () => {
       calls.push('plugins');
       return described ? HttpResponse.json({ plugins: [{ kind: 'decode_detect', schema: SCHEMA }] }) : gone();
     }),
-    http.get('/api/v3/zmnext/models', () => HttpResponse.json({ models: [
-      { name: 'yolo26n.onnx', class_names: ['person', 'bicycle', 'car'] }, { name: 'plates.onnx', class_names: ['plate'], input_size: 320 },
-    ] })),
+    http.get('/api/v3/zmnext/models', () => HttpResponse.json(models)),
     http.get('/api/v3/monitors/:id/pipeline', () => {
       calls.push('pipeline');
       return HttpResponse.json({
-        monitor_id: 1, version: 1, stored: !stored.in_use,
-        graph: { plugins: [{ id: 'detect', kind: 'decode_detect', cfg: { model_path: '/m/yolo26n.onnx', hw: 'auto', input_size: 640, conf_threshold: 0.35 } }] },
+        monitor_id: 1, version: 1, stored: !stored.in_use, no_model: pipelineNoModel,
+        graph: { plugins: [{ id: 'detect', kind: 'decode_detect', cfg: ownGraph }] },
       });
     }),
     http.get('/api/v3/monitors/:id/zmnext', () => {
@@ -123,6 +137,26 @@ describe.each(SKINS)('the Detection page, %s', (skin) => {
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
     expect(calls).toEqual([]);
     expect(live.asked).not.toContain(true);
+  });
+
+  it('lets a monitor on zmc switch to zm-next from here', async () => {
+    server.use(http.post('/api/v3/monitors/:id/zmnext', () => {
+      Object.assign(db.monitors[0], { capture_engine: 'zm-next' });
+      return HttpResponse.json({});
+    }));
+    open({ capture_engine: 'zmc', zmnext_available: true, path: 'rtsp://camera/1' }, { skin });
+    await userEvent.click(await screen.findByRole('button', { name: 'Switch to zm-next' }, { timeout: 5_000 }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Switch' }));
+    expect(await looksFor()).toBeTruthy();
+  });
+
+  it.each([
+    ['to somebody who may only look', { zmnext_available: true }, 'View' as const],
+    ['without zm-next on the server', {}, 'Edit' as const],
+  ])('offers no switch %s', async (_name, fields, monitors) => {
+    open({ capture_engine: 'zmc', ...fields }, { skin, perms: { monitors } });
+    expect(await screen.findByText(/This monitor runs on zmc/, {}, { timeout: 5_000 })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Capture engine' })).not.toBeInTheDocument();
   });
 
   it('asks what to look for first, and keeps the rest behind More settings', async () => {
@@ -184,7 +218,7 @@ describe('what it looks for', () => {
     stored.settings = { conf_threshold: 0.6 };
     open();
     const form = await looksFor();
-    await userEvent.click(await form.findByRole('button', { name: 'Use the default for Minimum confidence' }));
+    await userEvent.click(await form.findByRole('button', { name: 'Use default for Minimum confidence' }));
     expect(form.getByLabelText('Minimum confidence')).toHaveValue(null);
     await save();
     await waitFor(() => expect(writes()).toEqual(['clear']));
@@ -450,5 +484,284 @@ describe('whether it works', () => {
     open({ analysing: 'None' });
     await working();
     expect(live.asked).not.toContain(true);
+  });
+});
+
+const PROBLEM = 'Nothing is recorded or detected, because the privacy zone "Neighbour" can\'t be placed: its points can\'t be read. Draw it again.';
+const NO_MODEL = { message: 'No detection model is installed (yolox_s.onnx). To fetch one, run the command on the server.', command: 'fetch_detectors.sh /models yolox_s' };
+/** A zm-api that says what each model is. */
+function withLicenses() {
+  defaults = { ...DEFAULTS, model_path: 'yolox_s.onnx', conf_threshold: 0.25 };
+  const names = ['person', 'bicycle', 'car'];
+  models = {
+    default: 'yolox_s.onnx',
+    no_model: null,
+    models: [
+      { name: 'yolox_s.onnx', class_names: names, input_size: 640, license: 'Apache-2.0', settings: { input_size: 640, conf_threshold: 0.25, model_format: 'yolox' } },
+      { name: 'd_fine_s.onnx', class_names: names, input_size: 640, license: 'Apache-2.0', settings: { input_size: 640, conf_threshold: 0.5, model_format: 'd_fine' } },
+      { name: 'yolo26n.onnx', class_names: names, license: 'AGPL-3.0', settings: { model_format: 'nms_free' } },
+      { name: 'mine.onnx', class_names: names, license: null, settings: {} },
+    ],
+  };
+}
+const AGPL = /AGPL-3.0 sets conditions/;
+
+describe.each(SKINS)('why it detects nothing, %s', (skin) => {
+  it('shows what zm-api says is wrong, and does not claim to work', async () => {
+    status!.problems = [PROBLEM, 'The GPU can\'t be used for this camera.'];
+    open({}, { skin });
+    const alert = await screen.findByRole('alert', {}, { timeout: 5_000 });
+    expect(alert).toHaveTextContent(PROBLEM);
+    expect(alert).toHaveTextContent('The GPU can\'t be used for this camera.');
+    await waitFor(async () => expect(await working()).toHaveTextContent('Running, with the problem shown on this page.'));
+  });
+
+  it('shows what stops recording first and in red, and the rest in amber', async () => {
+    const minor = 'Events aren\'t described: no provider is set.';
+    status!.problems = [minor, PROBLEM];
+    status!.problem_details = [{ text: minor, stops_recording: false }, { text: PROBLEM, stops_recording: true }];
+    live.boxes = { detection: [{ label: 'person', confidence: 0.9 }], motion: [], refused: false };
+    open({}, { skin });
+    const [first, second] = await screen.findAllByRole('alert', {}, { timeout: 5_000 });
+    expect(first).toHaveTextContent(PROBLEM);
+    expect(first).not.toHaveTextContent(minor);
+    expect(first.closest('.border-danger')).not.toBeNull();
+    expect(second).toHaveTextContent(minor);
+    expect(second.closest('.border-warn')).not.toBeNull();
+    await waitFor(async () => expect(await working()).toHaveTextContent('Not recording, for the reason shown on this page.'));
+  });
+
+  it('says that no model is installed, with the command that fetches one', async () => {
+    withLicenses();
+    models.models.shift();
+    models.no_model = NO_MODEL;
+    open({}, { skin });
+    expect(await screen.findByRole('alert', {}, { timeout: 5_000 })).toHaveTextContent(NO_MODEL.message);
+    expect(screen.getByText(NO_MODEL.command)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+    await waitFor(async () => expect(await working()).toHaveTextContent('Running, with the problem shown on this page.'));
+    // Another model needs no download.
+    await userEvent.selectOptions((await looksFor()).getByLabelText('Model'), 'd_fine_s.onnx');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('takes no typed model name where none is installed', async () => {
+    withLicenses();
+    models.models = [];
+    models.no_model = NO_MODEL;
+    open({}, { skin });
+    const model = await (await looksFor()).findByRole('combobox', { name: 'Model' });
+    expect(within(model).getAllByRole('option').map((o) => o.textContent)).toEqual(['Default (yolox_s.onnx)']);
+  });
+
+  it('names the default model with its license, without More settings', async () => {
+    withLicenses();
+    open({}, { skin });
+    const form = await looksFor();
+    const model = await form.findByLabelText('Model');
+    expect(model).toBeVisible();
+    expect(model).toHaveDisplayValue('Default (yolox_s.onnx), Apache-2.0');
+    expect(model).toHaveAccessibleDescription(/License: Apache-2.0/);
+    expect(within(model).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Default (yolox_s.onnx), Apache-2.0', 'yolox_s.onnx, Apache-2.0', 'd_fine_s.onnx, Apache-2.0', 'yolo26n.onnx, AGPL-3.0', 'mine.onnx, license not known',
+    ]);
+    expect(form.queryByText(AGPL)).not.toBeInTheDocument();
+  });
+});
+
+describe('a model', () => {
+  it('says plainly what AGPL-3.0 asks as soon as it is chosen', async () => {
+    withLicenses();
+    open();
+    const form = await looksFor();
+    await userEvent.selectOptions(await form.findByLabelText('Model'), 'yolo26n.onnx');
+    expect(form.getByText(AGPL)).toBeVisible();
+    // In a region that was there before, so a screen reader reads it out.
+    expect(form.getByRole('status')).toHaveTextContent(AGPL);
+    await userEvent.selectOptions(form.getByLabelText('Model'), 'mine.onnx');
+    expect(form.queryByText(AGPL)).not.toBeInTheDocument();
+    expect(form.getByRole('status')).toHaveTextContent('License not known.');
+  });
+
+  it('brings its own confidence as the default', async () => {
+    withLicenses();
+    open();
+    const form = await looksFor();
+    expect(await form.findByLabelText('Minimum confidence')).toHaveAttribute('placeholder', 'Default (0.25)');
+    await userEvent.selectOptions(form.getByLabelText('Model'), 'd_fine_s.onnx');
+    expect(form.getByLabelText('Minimum confidence')).toHaveValue(null);
+    expect(form.getByLabelText('Minimum confidence')).toHaveAttribute('placeholder', 'Default (0.5)');
+    await save();
+    await waitFor(() => expect(writes()).toEqual([{ model_path: 'd_fine_s.onnx' }]));
+  });
+
+  it('leaves a confidence somebody set alone, until they ask for the default', async () => {
+    withLicenses();
+    stored.settings = { conf_threshold: 0.6 };
+    open();
+    const form = await looksFor();
+    await userEvent.selectOptions(await form.findByLabelText('Model'), 'd_fine_s.onnx');
+    expect(form.getByLabelText('Minimum confidence')).toHaveValue(0.6);
+    expect(form.getByText(/Default: 0.5/)).toBeInTheDocument();
+    await save();
+    await waitFor(() => expect(writes()).toEqual([{ conf_threshold: 0.6, model_path: 'd_fine_s.onnx' }]));
+    await userEvent.click(form.getByRole('button', { name: 'Use default for Minimum confidence' }));
+    expect(form.getByLabelText('Minimum confidence')).toHaveValue(null);
+  });
+
+  it('does not keep how the last model was read, which this form does not show', async () => {
+    withLicenses();
+    stored.settings = { model_path: 'yolox_s.onnx', model_format: 'yolox' };
+    open();
+    await userEvent.selectOptions(await (await looksFor()).findByLabelText('Model'), 'd_fine_s.onnx');
+    await save();
+    await waitFor(() => expect(writes()).toEqual([{ model_path: 'd_fine_s.onnx' }]));
+  });
+});
+
+it.each([['its own settings', true], ['a stored pipeline', false]])('looks again for the model on Refresh, with %s', async (_name, inUse) => {
+  withLicenses();
+  stored.in_use = inUse;
+  models.no_model = NO_MODEL;
+  pipelineNoModel = NO_MODEL;
+  open({}, { skin: 'classic' });
+  await screen.findByRole('alert', {}, { timeout: 5_000 });
+  models.no_model = null;
+  pipelineNoModel = undefined;
+  await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+  await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+});
+
+describe('a stored pipeline', () => {
+  it('names the default model it runs and the license', async () => {
+    withLicenses();
+    stored.in_use = false;
+    ownGraph = { hw: 'auto' };
+    open();
+    const form = await looksFor();
+    expect(await form.findByText('Default (yolox_s.onnx)')).toBeInTheDocument();
+    expect(form.getByText('License: Apache-2.0')).toBeInTheDocument();
+  });
+
+  it('warns of AGPL-3.0', async () => {
+    withLicenses();
+    stored.in_use = false;
+    open();
+    expect(await (await looksFor()).findByText(AGPL)).toBeInTheDocument();
+  });
+
+  it('says that its model is not installed', async () => {
+    withLicenses();
+    stored.in_use = false;
+    pipelineNoModel = NO_MODEL;
+    open();
+    expect(await screen.findByRole('alert', {}, { timeout: 5_000 })).toHaveTextContent(NO_MODEL.message);
+  });
+
+  it('with a model of its own does not need the server\'s', async () => {
+    withLicenses();
+    models.no_model = NO_MODEL;
+    stored.in_use = false;
+    open();
+    await (await looksFor()).findByText('License: AGPL-3.0');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe.each(SKINS)('descriptions by a vision model, %s', (skin) => {
+  let vision: MonitorVision;
+  const switches = async () => {
+    const region = await part('Describes');
+    return { region, describe: region.getByRole('checkbox', { name: 'Describe events' }), review: region.getByRole('checkbox', { name: 'Second look at events' }) };
+  };
+  beforeEach(() => {
+    vision = { monitor_id: 1, describe_events: false, review_events: false, in_use: true, provider: 'openai', pictures_leave_network: true, problems: [] };
+    server.use(
+      http.get('/api/v3/zmnext/vision', () => HttpResponse.json(visionSettings({ configured: true, provider: 'openai', model: 'm', pictures_leave_network: true }))),
+      http.get('/api/v3/monitors/:id/vision', () => HttpResponse.json(vision)),
+      http.put('/api/v3/monitors/:id/vision', async ({ request }) => {
+        const body = await request.json() as object;
+        calls.push({ vision: body });
+        vision = { ...vision, ...body };
+        return HttpResponse.json(vision);
+      }),
+    );
+  });
+
+  it('is off until it is switched on, and says there that pictures leave the network', async () => {
+    open({}, { skin });
+    const { region, describe, review } = await switches();
+    expect(describe).not.toBeChecked();
+    expect(review).not.toBeChecked();
+    expect(await region.findByText('Pictures leave your network. They go to OpenAI.')).toBeVisible();
+    for (const box of [describe, review]) expect(box).toHaveAccessibleDescription(/leave your network/);
+    await userEvent.click(describe);
+    // Only what changed is sent: the detector keeps its settings.
+    await save();
+    expect(await screen.findByText('Detection settings saved.')).toBeInTheDocument();
+    expect(writes()).toEqual([{ vision: { describe_events: true, review_events: false } }]);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled());
+    expect(describe).toBeChecked();
+  });
+
+  it('goes back on Reset', async () => {
+    open({}, { skin });
+    const { review } = await switches();
+    await userEvent.click(review);
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(review).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it.each([
+    ['an administrator to the settings', {}, true],
+    ['anybody else to one', { system: 'None' as const }, false],
+  ])('sends %s while no provider is set', async (_name, perms, link) => {
+    Object.assign(vision, { provider: null, pictures_leave_network: null, describe_events: true, problems: ['Events aren\'t described: no provider is set.'] });
+    open({}, { skin, perms });
+    const { region, describe, review } = await switches();
+    if (link) expect(region.getByRole('link', { name: 'Set up event descriptions' })).toHaveAttribute('href', '/settings/vision');
+    else expect(region.getByText(/Ask an administrator to set one/)).toBeVisible();
+    // Off is always allowed. On would send the pictures somewhere nobody has named yet.
+    expect(describe).toBeEnabled();
+    expect(review).toBeDisabled();
+    expect(region.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('names the company for a user who may not see the settings, and says when pictures stay', async () => {
+    const { unmount } = open({}, { skin, perms: { system: 'None', monitors: 'View' } });
+    const { region, describe } = await switches();
+    expect(region.getByText('Pictures leave your network. They go to openai.')).toBeVisible();
+    expect(describe).toBeDisabled();
+    unmount();
+    Object.assign(vision, { provider: 'local', pictures_leave_network: false });
+    open({}, { skin });
+    expect(await (await part('Describes')).findByText('Pictures stay on your network.')).toBeVisible();
+  });
+
+  it('says why it does not work, once', async () => {
+    const known = 'Events aren\'t described: the key is missing.';
+    vision.problems = [known, 'Only this camera.'];
+    status!.problems = [known];
+    open({}, { skin });
+    const { region } = await switches();
+    expect(await region.findByText('Only this camera.')).toBeVisible();
+    await waitFor(() => expect(screen.getAllByText(known)).toHaveLength(1));
+  });
+
+  it('leaves it to a stored pipeline', async () => {
+    vision.in_use = false;
+    stored.in_use = false;
+    open({}, { skin });
+    expect(await (await part('Describes')).findByText('The pipeline stored for this monitor decides this.')).toBeVisible();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+  });
+
+  it('is not there on a zm-api without it', async () => {
+    server.use(http.get('/api/v3/monitors/:id/vision', () => HttpResponse.json({}, { status: 404 })));
+    open({}, { skin });
+    await (await looksFor()).findByLabelText('Minimum confidence');
+    expect(screen.queryByRole('region', { name: 'Describes' })).not.toBeInTheDocument();
   });
 });

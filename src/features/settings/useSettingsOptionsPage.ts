@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { useToast } from '@/components/common/toastStore';
 import { configDefaultValue, configPatternError } from './configFormat';
 import { configLock, effectiveConfigValue, type ConfigLock } from './configRequires';
+import { useVisionOffered } from '@/features/zmnext/vision/useVisionProvider';
 import { DISPLAY_TAB, buildOptionsTabs, visibleCategories } from './optionsTabs';
 import type { ZmConfig } from '@/types';
 
@@ -133,7 +134,8 @@ export function useSettingsOptionsPage({ defaultCategory }: { defaultCategory?: 
   }, [allConfigs, x10Enabled]);
 
   /** Legacy-ordered tab rail (categories + sub-pages) for the classic skin. */
-  const tabs = useMemo(() => buildOptionsTabs(categoryList, x10Enabled), [categoryList, x10Enabled]);
+  const visionOffered = useVisionOffered();
+  const tabs = useMemo(() => buildOptionsTabs(categoryList, x10Enabled, visionOffered), [categoryList, x10Enabled, visionOffered]);
 
   // Selected category comes from the URL; anything not currently visible
   // (a hidden category, a typo) reads as "All" without rewriting the URL.

@@ -15,6 +15,7 @@ export interface NavRequirement {
 const RULES: ReadonlyArray<[prefix: string, req: NavRequirement]> = [
   ['/settings/ptz-controls', { feature: 'control', level: 'View' }],
   ['/settings', { feature: 'system', level: 'View' }],
+  ['/activity', { feature: 'system', level: 'Edit' }],
   ['/logs', { feature: 'system', level: 'View' }],
   // Legacy shows Groups on canView('Groups'), its own column, not System.
   ['/groups', { feature: 'groups', level: 'View' }],

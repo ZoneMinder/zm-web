@@ -12,6 +12,17 @@ export function frameSeekSeconds(fid: number | undefined, frames: number, length
   return Math.min(lengthSeconds, (Math.floor(fid) - 1) * spf);
 }
 
+/**
+ * How far into an event a moment is, for the links that name one (`?at=`,
+ * epoch seconds). Null outside the recording: Prev and Next keep the URL's
+ * search, and the moment means nothing to their events.
+ */
+export function instantSeekSeconds(at: number | undefined, startDateTime: string | null | undefined, lengthSeconds: number): number | null {
+  if (at == null || !startDateTime) return null;
+  const offset = at - Date.parse(startDateTime) / 1000;
+  return offset >= 0 && offset <= lengthSeconds ? offset : null;
+}
+
 /** The frame number under a wall-clock instant, 1-based and clamped to the event. */
 export function frameAtTime(event: Pick<ZmEvent, 'start_date_time' | 'length' | 'frames'>, at: Date): number | undefined {
   const frames = Number(event.frames) || 0;

@@ -208,6 +208,14 @@ export default function SettingsOptionsPage() {
                       {t('Privacy')}
                     </span>
                   </Link>
+                  {s.tabs.some((tab) => tab.key === 'vision') && (
+                    <Link to="/settings/vision" className={railItem(false)}>
+                      <span className="flex items-center gap-2">
+                        <FileText size={13} className="flex-shrink-0" aria-hidden />
+                        {t('Event Descriptions')}
+                      </span>
+                    </Link>
+                  )}
                 </div>
               </div>
 

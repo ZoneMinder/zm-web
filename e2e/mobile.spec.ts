@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, eventLink, gotoSkin, SKINS, seededOnly } from './fixtures';
+import { cameraSends, watchCamera, withCamera } from './helpers/camera';
 import { SEED } from './seed/seed-data';
 
 /**
@@ -16,6 +17,10 @@ import { SEED } from './seed/seed-data';
 const PAGES: Array<{ key: string; path: string; tag: string }> = [
   { key: 'console', path: '/', tag: '@route:console' },
   { key: 'events', path: '/events', tag: '@route:events.list' },
+  { key: 'search', path: '/events/search', tag: '@route:events.search' },
+  { key: 'findings', path: '/events/results', tag: '@route:events.results' },
+  { key: 'activity', path: '/activity', tag: '@route:activity' },
+  { key: 'redact', path: `/events/${SEED.events.withFrames[1]}/redact`, tag: '@route:events.redact' },
   { key: 'watch', path: `/monitors/${SEED.monitors.frontDoor}`, tag: '@route:monitors.watch' },
   { key: 'settings', path: '/settings', tag: '@route:settings.options' },
 ];
@@ -151,6 +156,54 @@ test.describe('Mobile (390 px)', () => {
         expect(scrollWidth).toBeLessThanOrEqual(innerWidth + 1);
       });
     }
+  }
+
+  // The bars that hold them hid what didn't fit, and nothing scrolled to it.
+  test('modern: every control of the watch page can be reached @route:monitors.watch', async ({ loggedInPage: page }) => {
+    test.skip(!(await withCamera(page, { sound: true })), 'no canvas streams in this browser');
+    await watchCamera(page, SEED.monitors.frontDoor, 'modern');
+    for (const name of ['Unmute', 'Fullscreen', 'Pause', 'Stop', 'Force Alarm', 'Edit configuration']) {
+      const button = page.getByRole('button', { name, exact: true });
+      await expect(button).toBeVisible();
+      // What a finger at its middle would touch, without scrolling first.
+      expect(await button.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      }), name).toBe(true);
+    }
+  });
+
+  test('modern: an event has its details below the picture @route:events.detail', async ({ loggedInPage: page }) => {
+    await gotoSkin(page, `/events/${SEED.events.withFrames[0]}`, 'modern');
+    const picture = page.getByTestId('event-player');
+    const details = page.getByTestId('event-sidebar');
+    await expect(details).toBeVisible();
+    await expect.poll(async () => (await picture.boundingBox())!.width).toBeGreaterThan(350);
+    const box = (await picture.boundingBox())!;
+    const below = (await details.boundingBox())!;
+    expect(below.y).toBeGreaterThan(box.y + box.height);
+    expect(below.width).toBeGreaterThan(350);
+    // Its region is hardly taller than the picture, or the page opens on a void.
+    const region = await picture.evaluate((el) => el.parentElement!.parentElement!.clientHeight);
+    expect(region - box.height).toBeLessThan(60);
+  });
+
+  for (const skin of SKINS) {
+    test(`${skin}: a picture that stopped says so inside the picture @route:monitors.watch`, async ({ loggedInPage: page }) => {
+      test.skip(!(await withCamera(page)), 'no canvas streams in this browser');
+      await watchCamera(page, SEED.monitors.frontDoor, skin);
+      await cameraSends(page, 0);
+      const words = page.getByText(/^No picture since \d/);
+      await expect(words).toBeVisible({ timeout: 20_000 });
+      const stage = (await page.getByTestId('watch-stage').boundingBox())!;
+      const box = (await words.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(stage.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width);
+      expect(box.y).toBeGreaterThanOrEqual(stage.y);
+      expect(box.y + box.height).toBeLessThanOrEqual(stage.y + stage.height);
+      await cameraSends(page, 10);
+      await expect(words).toHaveCount(0, { timeout: 5_000 });
+    });
   }
 
   // On its side a phone shows little but the picture, so a swipe over the

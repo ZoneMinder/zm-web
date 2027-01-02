@@ -25,6 +25,7 @@ import { canChooseEngine, usesZmNext } from '@/features/zmnext/engine';
 import { EngineSwitch } from '@/features/zmnext/EngineSwitch';
 import { ZMNEXT_IGNORED_FIELDS } from '@/features/zmnext/ignoredSettings';
 import { MODERN_LOOK } from '@/features/zmnext/schema/formLook';
+import { MonitorWorkerNotice } from '@/features/zmnext/WorkerNotice';
 import { useMonitorEditor, type MonitorEditorSeed } from './useMonitorEditor';
 import { PresetDialog } from '../presets/PresetDialog';
 import { DiscoveryDialog } from '../discovery/DiscoveryDialog';
@@ -192,6 +193,8 @@ function MonitorEditorBody({ monitor, seed, onCreated, onClose, onDeleted, initi
           {t("This monitor runs on zm-next. Settings it doesn't use are hidden and keep their saved values.")}
         </p>
       )}
+
+      {monitor && <MonitorWorkerNotice monitor={monitor} className="border-b" />}
 
       {/* Body — two-pane: rail + form */}
       <div className="flex-1 flex min-h-0">

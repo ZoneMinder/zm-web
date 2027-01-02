@@ -18,8 +18,18 @@ const live = (state: string | null, over = {}) => ({ state, streams: {}, degrade
 describe('workerHealth', () => {
   it('reads a healthy worker as running with nothing to report', () => {
     expect(workerHealth(status())).toEqual({
-      state: 'running', reason: null, streams: [], degraded: [], restarts: 0, version: '0.4.0',
+      state: 'running', reason: null, streams: [], degraded: [], problems: [], restarts: 0, version: '0.4.0',
     });
+  });
+
+  it('passes on what zm-api says is wrong, whatever the worker does', () => {
+    const problems = ['Nothing is recorded.'];
+    const shown = [{ text: problems[0], stops_recording: false }];
+    expect(workerHealth(status({ problems })).problems).toEqual(shown);
+    expect(workerHealth(status({ problems, worker: null, live: null })).problems).toEqual(shown);
+    // A newer zm-api says the same with more to it.
+    const details = [{ text: problems[0], stops_recording: true }];
+    expect(workerHealth(status({ problems, problem_details: details })).problems).toEqual(details);
   });
 
   it.each([

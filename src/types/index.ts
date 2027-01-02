@@ -8,6 +8,8 @@ export interface ApiError {
   error: string;
   message: string;
   details?: Record<string, string>[];
+  /** Why a feature is off, on the 503 that says it is. */
+  reason?: string | null;
 }
 
 // ============================================
@@ -143,6 +145,9 @@ export interface Monitor {
   pass?: string | null;
   width: number;
   height: number;
+  /** The size zmc last took from the camera, when `width` and `height` are 0. Absent before ZoneMinder 1.39.63. */
+  last_width?: number;
+  last_height?: number;
   colours: number;
   palette: number;
   orientation: string;

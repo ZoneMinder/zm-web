@@ -21,12 +21,14 @@ import { usePinchZoom } from '@/features/events/usePinchZoom';
 import { ZonesOverlay } from '@/features/events/ZonesOverlay';
 import { zoneViewDimensions } from '@/features/zones/useZonesPage';
 import { ClassicMonitorEditor } from '@/skins/classic/components/monitor/ClassicMonitorEditor';
+import { PictureStopped } from '@/components/monitors/PictureStopped';
 import { stageVideoClass, stageVideoStyle } from '@/features/monitors/orientation';
 import { useMonitorEvents } from '@/features/monitors/useMonitorEvents';
 import { useAvailableHeight } from '@/features/monitors/useStageFit';
 import { useWatchPage } from '@/features/monitors/useWatchPage';
 import { useWatchArrowKeys } from '@/features/monitors/useWatchArrowKeys';
 import { usesZmNext } from '@/features/zmnext/engine';
+import { MonitorWorkerNotice } from '@/features/zmnext/WorkerNotice';
 import { SCALE_VALUES } from '@/features/monitors/watchStage';
 import { useMonitorFilterRow } from '@/features/monitors/useMonitorFilterRow';
 import { useWatchCycle, watchCycleMonitors } from '@/features/cycle/useWatchCycle';
@@ -196,6 +198,9 @@ export default function ClassicMonitorWatchPage({ monitorId }: PagePropsMap['mon
         />
       )}
       <ClassicPage hidden={page.editorOpen}>
+        {/* Above the filters, which fill a phone's first screen. */}
+        {!page.editorOpen && <MonitorWorkerNotice monitor={monitor} className="mb-2 rounded-sm border" />}
+
         {/* Legacy `#mfbflip` + `#mfbpanel`: the shared monitor filter bar,
             open unless the operator folded it away. */}
         <div className="flex items-start gap-2 mb-2">
@@ -304,11 +309,11 @@ export default function ClassicMonitorWatchPage({ monitorId }: PagePropsMap['mon
                 without Monitors edit it is disabled with legacy's suffix
                 (watch.js:984). */}
             <ClassicIconButton
-              aria-label={alarm.forced ? t('Cancel Forced Alarm') : t('Force Alarm')}
+              aria-label={alarm.on ? t('Cancel Forced Alarm') : t('Force Alarm')}
               title={canEditMonitors ? undefined : cannotEditReason(t, t('Force Alarm'), t('Monitors'))}
-              onClick={alarm.forced ? alarm.cancel : alarm.force}
+              onClick={alarm.on ? alarm.cancel : alarm.force}
               disabled={!canEditMonitors || !isEnabled || alarm.isPending || !alarm.available}
-              aria-pressed={alarm.forced}
+              aria-pressed={alarm.on}
               className={RED_SQUARE}
             >
               <AlertCircle size={15} aria-hidden />
@@ -460,6 +465,7 @@ export default function ClassicMonitorWatchPage({ monitorId }: PagePropsMap['mon
                     </RequirePerm>
                   </div>
                 </div>
+                {isActive && <PictureStopped stopped={page.stopped} monitor={monitor} />}
                 {isConnecting && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-white text-sm" role="status">
                     {t('Loading…')}
@@ -509,7 +515,7 @@ export default function ClassicMonitorWatchPage({ monitorId }: PagePropsMap['mon
                 </span>
                 {/* `.stream-info-status`: `loading`, `Error`, or nothing once it plays. */}
                 <span data-testid="stream-info-status">
-                  {isConnecting ? t('loading') : streamState === 'failed' ? t('Error') : ''}
+                  {isConnecting ? t('loading') : streamState === 'failed' ? t('Error') : page.stopped !== null ? t('No picture') : ''}
                 </span>
                 <span data-testid="stream-info-mode">{protocol === 'webrtc' ? 'WebRTC' : 'HLS'}</span>
               </span>

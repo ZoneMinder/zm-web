@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameAtTime, frameSeekSeconds } from './frameSeek';
+import { frameAtTime, frameSeekSeconds, instantSeekSeconds } from './frameSeek';
 
 describe('frameSeekSeconds', () => {
   it('spaces frames evenly over the event, like the step buttons', () => {
@@ -25,5 +25,22 @@ describe('frameAtTime', () => {
   });
   it('is undefined when the event has no frame count', () => {
     expect(frameAtTime({ ...event, frames: 0 }, new Date('2026-08-21T02:01:00Z'))).toBeUndefined();
+  });
+});
+
+describe('instantSeekSeconds', () => {
+  const start = '2026-08-21T02:00:00Z';
+  const at = (iso: string) => Date.parse(iso) / 1000;
+  it('is how far into the recording a moment is', () => {
+    expect(instantSeekSeconds(at('2026-08-21T02:01:30Z'), start, 300)).toBe(90);
+    expect(instantSeekSeconds(at(start), start, 300)).toBe(0);
+  });
+  it('is null for a moment outside the recording, as after Prev or Next', () => {
+    expect(instantSeekSeconds(at('2026-08-21T01:59:59Z'), start, 300)).toBeNull();
+    expect(instantSeekSeconds(at('2026-08-21T02:05:01Z'), start, 300)).toBeNull();
+  });
+  it('is null with nothing to work from', () => {
+    expect(instantSeekSeconds(undefined, start, 300)).toBeNull();
+    expect(instantSeekSeconds(at(start), null, 300)).toBeNull();
   });
 });

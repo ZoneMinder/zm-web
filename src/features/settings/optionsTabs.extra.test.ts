@@ -91,6 +91,8 @@ describe('buildOptionsTabs — edges', () => {
     // No legacy category matches, so `lastIndexOf('category')` is -1 and the
     // extras land at index 0 — ahead of every page tab.
     const tabs = buildOptionsTabs([{ name: 'onvif', count: 1 }, { name: 'ai', count: 2 }], false);
+    expect(buildOptionsTabs([], false, true).filter((t) => !tabs.some((x) => x.key === t.key)))
+      .toEqual([{ kind: 'page', key: 'vision', to: '/settings/vision' }]);
     expect(tabs.map((tab) => tab.key)).toEqual([
       'onvif', 'ai', 'display', 'api', 'servers', 'storage', 'users', 'roles', 'groups', 'control',
       'encoderTemplates', 'privacy', 'menu', 'cron', 'ai_datasets', 'ai_models', 'ai_classes', 'state',

@@ -59,6 +59,14 @@ const ANCHORS: Record<PageKey, Anchor> = {
   'events.frame': (p) => p.getByTestId('frame-title').or(p.getByTestId('frame-score')).first(),
   'events.stats': (p) => p.getByTestId('stats-table'),
   'events.tags': (p) => p.getByRole('textbox', { name: 'Name of tag e2e-person' }),
+  // The seeded server has search off; search.spec.ts covers it switched on.
+  'events.search': (p) => p.getByRole('heading', { name: 'Search is switched off' }),
+  // Older zm-api builds keep no findings and say so; results.spec.ts covers them filled in.
+  'events.results': (p) => p.getByRole('heading', { name: 'This server keeps no findings' }).or(p.getByRole('navigation', { name: 'Kind of finding' })),
+  // Whether there is a log depends on the zm-api; activity.spec.ts covers both.
+  activity: (p) => p.getByRole('heading', { name: 'No activity log on this server' }).or(p.getByRole('region', { name: 'Entries' })),
+  // Older zm-api builds make no redacted copies and say so; redact.spec.ts covers them filled in.
+  'events.redact': (p) => p.getByRole('heading', { name: 'This server can\'t make redacted copies' }).or(p.getByRole('button', { name: 'Make the copy' })),
   'events.export': (p) => p.getByTestId('export-events'),
   timeline: (p) => p.getByTestId('timeline-chart'),
   filters: (p) => p.getByRole('button', { name: /add condition/i }).first(),
@@ -106,8 +114,13 @@ const ANCHORS: Record<PageKey, Anchor> = {
     skin === 'classic'
       ? p.getByRole('combobox', { name: /privacy/i })
       : p.getByRole('button', { name: /^accept$/i }),
+  // zm-api builds without it say so; zmnext-vision.spec.ts covers it filled in.
+  'settings.vision': (p) => p.getByText('This server cannot describe events. It needs a newer zm-api.').or(p.getByLabel('Provider')),
   'settings.cron': (p) => p.getByRole('button', { name: 'Add a scheduled task' }),
 };
+
+/** Pages classic knowingly takes from modern: the list in `src/skins/registry.test.ts`. */
+const CLASSIC_BORROWS: PageKey[] = ['events.search', 'events.results', 'events.redact', 'activity'];
 
 // Nothing here writes to the stack, so its tests run side by side instead of
 // one after another on a single worker.
@@ -122,7 +135,8 @@ test.describe('Route happy paths', () => {
         await gotoSkin(page, route.path, skin);
         await expect(ANCHORS[route.key](page, skin)).toBeVisible({ timeout: 20_000 });
         // No page may fall back to another skin's implementation silently.
-        await expect(page.locator('[data-skin-fallback]')).toHaveCount(0);
+        const borrowed = skin === 'classic' && CLASSIC_BORROWS.includes(route.key);
+        await expect(page.locator('[data-skin-fallback]')).toHaveCount(borrowed ? 1 : 0);
       });
     }
 

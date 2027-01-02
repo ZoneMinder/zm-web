@@ -17,6 +17,7 @@ import { fitToBox } from './fitToBox';
 export function FitBox({
   aspect,
   maxWidth,
+  height,
   className,
   style,
   children,
@@ -25,6 +26,8 @@ export function FitBox({
   aspect: number;
   /** Optional cap in px, e.g. the player's Scale setting. */
   maxWidth?: number;
+  /** CSS height of the region to fit into, where the parent gives it none. */
+  height?: string;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
@@ -52,7 +55,7 @@ export function FitBox({
   const fitted = fitToBox(box.width, box.height, aspect, maxWidth);
 
   return (
-    <div ref={hostRef} className={clsx('flex items-center justify-center min-h-0', className)}>
+    <div ref={hostRef} className={clsx('flex items-center justify-center min-h-0', className)} style={{ height }}>
       <div
         style={{
           ...style,

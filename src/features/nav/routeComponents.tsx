@@ -66,6 +66,12 @@ export function EventStatsRoute() {
   return <SkinPage page="events.stats" eventId={parseInt(eventId, 10)} frameId={fid} />;
 }
 
+export function EventRedactRoute() {
+  const { eventId } = useParams({ from: '/events/$eventId_/redact' });
+  // Another event is another form.
+  return <SkinPage key={eventId} page="events.redact" eventId={parseInt(eventId, 10)} />;
+}
+
 export function MonitorWatchRoute() {
   const { monitorId } = useParams({ from: '/monitors/$monitorId' });
   return <SkinPage page="monitors.watch" monitorId={Number(monitorId)} />;

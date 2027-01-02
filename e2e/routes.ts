@@ -41,6 +41,9 @@ export const ROUTES: readonly RouteEntry[] = [
   { key: 'events.frame', path: `/events/${SEED.events.withFrames[0]}/frames/1`, auth: true },
   { key: 'events.stats', path: `/events/${SEED.events.withFrames[0]}/stats?fid=1`, auth: true },
   { key: 'events.tags', path: '/events/tags', auth: true },
+  { key: 'events.search', path: '/events/search', auth: true },
+  { key: 'events.results', path: '/events/results', auth: true },
+  { key: 'events.redact', path: `/events/${SEED.events.withFrames[1]}/redact`, auth: true },
   { key: 'events.export', path: `/events/export?eids=${SEED.events.withFrames[0]}`, auth: true },
   { key: 'timeline', path: '/timeline', auth: true },
   { key: 'filters', path: '/filters', auth: true },
@@ -49,6 +52,7 @@ export const ROUTES: readonly RouteEntry[] = [
   { key: 'reports.list', path: '/reports', auth: true },
   { key: 'reports.detail', path: `/reports/${SEED.report}`, auth: true },
   { key: 'audit', path: '/audit', auth: true },
+  { key: 'activity', path: '/activity', auth: true },
   { key: 'settings.options', path: '/settings', auth: true },
   { key: 'settings.users', path: '/settings/users', auth: true },
   { key: 'settings.servers', path: '/settings/servers', auth: true },
@@ -63,6 +67,7 @@ export const ROUTES: readonly RouteEntry[] = [
   { key: 'settings.menu', path: '/settings/menu', auth: true },
   { key: 'settings.privacy', path: '/settings/privacy', auth: true },
   { key: 'settings.cron', path: '/settings/cron', auth: true },
+  { key: 'settings.vision', path: '/settings/vision', auth: true },
   // Three URLs, one page key: /settings/ai/{datasets,models,classes}. The
   // sweeps take the tab the nav opens on.
   { key: 'settings.ai', path: '/settings/ai/datasets', auth: true },

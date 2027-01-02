@@ -8,6 +8,8 @@ import { useHlsStream } from '@/hooks/useHlsStream';
 import { useInViewport } from '@/hooks/useInViewport';
 import { useDocumentVisible } from '@/hooks/useDocumentVisible';
 import { useViewingFps } from '@/features/monitors/useViewingFps';
+import { usePictureStopped, videoPicture } from '@/features/monitors/usePictureStopped';
+import { PictureStopped } from '@/components/monitors/PictureStopped';
 import { liveTileBudget } from '@/streaming/liveTileBudget';
 import { useUiStore } from '@/stores/ui';
 import type { StreamProtocol } from '@/types';
@@ -68,6 +70,8 @@ interface StreamCellProps {
   protocol: StreamProtocol;
   monitorId: number;
   monitorName?: string;
+  /** The monitor's `capture_engine`: zm-next can say why a picture stopped. */
+  engine?: string | null;
   /** Runtime caption shown beside the name, e.g. `Connected · 10.9 fps`. */
   statusText?: string;
   /** Force the name overlay on/off; defaults to on for non-compact cells. */
@@ -117,6 +121,7 @@ export function StreamCell({
   protocol,
   monitorId,
   monitorName,
+  engine,
   statusText,
   showName,
   orientation,
@@ -144,6 +149,7 @@ export function StreamCell({
   const inner: StreamInnerProps = {
     monitorId,
     monitorName,
+    engine,
     statusText,
     showName,
     orientation,
@@ -176,6 +182,7 @@ export function StreamCell({
 interface StreamInnerProps {
   monitorId: number;
   monitorName?: string;
+  engine?: string | null;
   statusText?: string;
   showName?: boolean;
   orientation?: string | null;
@@ -219,6 +226,7 @@ function StreamVideo({
   protocol,
   monitorId,
   monitorName,
+  engine,
   statusText,
   showName,
   orientation,
@@ -243,7 +251,9 @@ function StreamVideo({
   const isFailed = state === 'failed';
   const isIdle = state === 'idle';
 
-  const viewingFps = useViewingFps(videoRef, isConnected && onStats != null);
+  const stopped = usePictureStopped(isConnected, monitorId, () => videoPicture(videoRef.current));
+  const isLive = isConnected && stopped === null;
+  const viewingFps = useViewingFps(videoRef, isLive && onStats != null);
   const reportStats = useEffectEvent((stats: StreamStats) => onStats?.(stats));
   useEffect(() => reportStats({ protocol, viewingFps }), [protocol, viewingFps]);
 
@@ -452,7 +462,7 @@ function StreamVideo({
       {/* Live mark. On a wall where every tile is live, a pulsing badge on
           each one is sixteen animations competing with the video, so the
           compact form is a single dot with the label in its tooltip. */}
-      {isConnected && (
+      {isLive && (
         <div
           className={clsx(
             'absolute flex items-center gap-1 rounded',
@@ -476,6 +486,8 @@ function StreamVideo({
           )}
         </div>
       )}
+
+      {isConnected && <PictureStopped stopped={stopped} monitor={{ id: monitorId, capture_engine: engine }} name={monitorName} />}
 
       {/* Monitor name + status overlay */}
       {nameVisible && (

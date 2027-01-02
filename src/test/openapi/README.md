@@ -24,6 +24,24 @@ On 2026-12-27 `/monitors/{id}/detection`, `/zmnext/plugins` and
 Nothing else in the copy moved past 1a981b2.
 On 2026-12-28 it became the `openapi.json` attached to zm-api's
 3.0.0-alpha.3 release (7018707), which has every route.
+On 2026-12-30 the search routes (`/search`, `/search/status`, `/search/index`
+and `/events/{id}/similar`) were taken from zm-api's `feat/search-complete`
+branch (5a1eff1), before its release (227 paths). Nothing else moved.
+On 2026-12-30 `/plates`, `/speeds`, `/faces`, `/reviews` and
+`/events/{id}/results` were added, as zm-api's branch
+`feat/plates-speeds-reviews` (78dfa29) has them. Nothing else moved.
+
+The same day `/audit` and `/audit/export` came from zm-api's `feat/audit-log`
+branch (4720dcb), also before its release (229 paths).
+
+Later that day it became the whole document of zm-api's `goals-joined` branch
+(b1227db, 3.0.0-alpha.4, 240 paths). That has the routes above, the redacted
+copies (`/events/{id}/redactions`), and monitors that take their size from the
+camera. Released versions lack them.
+
+On 2026-12-31 it became the document of that branch once more (6d6fe3f, 243
+paths). That adds `/zmnext/vision`, `/zmnext/vision/test`,
+`/monitors/{id}/vision` and `problem_details`.
 
 From 3.0.0-alpha.3 on, the `openapi.json` attached to a zm-api release is
 complete too. Before that it left out the three `/discovery` routes.

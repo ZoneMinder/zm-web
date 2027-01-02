@@ -23,11 +23,15 @@ export function usePlugins(enabled: boolean) {
     queryKey: ['zmnext-models'],
     queryFn: getZmNextModels,
     enabled: enabled && plugins.isSuccess,
-    staleTime: 5 * 60_000,
+    // Somebody told to fetch a model comes back to see whether it worked.
+    staleTime: (query) => (query.state.data?.no_model ? 0 : 5 * 60_000),
   });
   return {
     plugins: plugins.data?.plugins ?? [],
     models: models.data?.models ?? [],
+    /** The model a detector gets when nobody chose one. Undefined on a zm-api that doesn't say. */
+    defaultModel: models.data?.default,
+    noModel: models.data?.no_model,
     /** Null until known. False on a zm-api that can't say, and with a zm-next too old to describe its plugins. */
     available: plugins.isSuccess ? plugins.data.plugins.length > 0 : plugins.isError ? false : null,
     loading: enabled && (plugins.isLoading || models.isLoading),

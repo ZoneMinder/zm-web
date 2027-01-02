@@ -367,6 +367,8 @@ export function exportIdsFromSearch(s: EventsExportSearch): number[] | null {
 export type EventNavSearch = Omit<EventsSearchParams, 'group' | 'terms' | 'filter_id'> & {
   /** Frame to open at (legacy `?view=event&fid=`): the timeline and Montage Review set it. */
   fid?: number;
+  /** Moment to play from, epoch seconds: a search result sets it. */
+  at?: number;
 };
 
 /** `validateSearch` for `/events/$eventId`. */
@@ -378,7 +380,8 @@ export function parseEventNavSearch(search: Record<string, unknown>): EventNavSe
   // The detail page walks one API page, so "All" means nothing to it.
   if (out.page_size === 0) delete out.page_size;
   const fid = int(search.fid);
-  return fid != null ? { ...out, fid } : out;
+  const at = int(search.at);
+  return { ...out, ...(fid != null ? { fid } : {}), ...(at != null ? { at } : {}) };
 }
 
 /**

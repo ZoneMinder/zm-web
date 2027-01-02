@@ -24,6 +24,7 @@ const ZONE = makeZone({
 let saved: Record<string, unknown>[];
 let asked: number;
 let stored: boolean;
+let problems: string[] | undefined;
 
 beforeEach(() => {
   HTMLMediaElement.prototype.load = () => {};
@@ -31,6 +32,7 @@ beforeEach(() => {
   saved = [];
   asked = 0;
   stored = false;
+  problems = undefined;
   const save = async ({ request }: { request: Request }) => {
     saved.push(await request.json() as Record<string, unknown>);
     return HttpResponse.json({ ...db.monitors[0], ...ZONE, id: 1 });
@@ -40,6 +42,7 @@ beforeEach(() => {
     http.put('/api/v3/zones/:id', save),
     http.get('/api/v3/monitors/:id/zones', () =>
       HttpResponse.json({ items: [ZONE], total: 1, per_page: 50, current_page: 1, last_page: 1 })),
+    http.get('/api/v3/monitors/:id/zmnext', () => HttpResponse.json({ monitor_id: 1, supervised: true, problems })),
     http.get('/api/v3/monitors/:id/pipeline', () => {
       asked += 1;
       return HttpResponse.json({ monitor_id: 1, stored, graph: { plugins: [] } });
@@ -76,6 +79,13 @@ describe('the classic monitor editor', () => {
     for (const gone of ['Linked Monitors', 'Audio detection', 'Other']) expect(screen.queryByText(gone)).not.toBeInTheDocument();
   });
 
+  it('shows what zm-api says is wrong, once', async () => {
+    problems = ['The GPU failed.'];
+    open('/monitors/1?edit=true', { capture_engine: 'zm-next' });
+    await rail();
+    expect(await screen.findByRole('alert')).toHaveTextContent('The GPU failed.');
+  });
+
   it('links to the Detection page', async () => {
     open('/monitors/1?edit=true', { capture_engine: 'zm-next', analysing: 'Always' });
     await userEvent.click(within(await rail()).getByRole('button', { name: 'Analysis' }));
@@ -89,6 +99,27 @@ describe('the classic monitor editor', () => {
     await userEvent.type(name, 'Gate');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(saved).toEqual([{ name: 'Gate' }]));
+  });
+});
+
+describe('the classic watch page', () => {
+  const page = () => screen.findByTestId('watch-stage', {}, { timeout: 5_000 });
+
+  it('shows what zm-api says is wrong', async () => {
+    problems = ['Nothing is recorded.', 'The GPU failed.'];
+    open('/monitors/1', { capture_engine: 'zm-next' });
+    await page();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Nothing is recorded.');
+    expect(alert).toHaveTextContent('The GPU failed.');
+  });
+
+  it.each([...OTHER_ENGINES, ['a zm-api that names no problems', { capture_engine: 'zm-next' }] as [string, object]])('is unchanged for %s', async (_name, engine) => {
+    open('/monitors/1', engine);
+    await page();
+    if ('capture_engine' in engine && engine.capture_engine === 'zm-next') await waitFor(() => expect(asked).toBe(1));
+    else expect(asked).toBe(0);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

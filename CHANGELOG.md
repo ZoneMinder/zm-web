@@ -17,12 +17,74 @@ silently doing nothing.
   looks, when it records and whether it is working, beside the live picture.
   The detection settings moved there from the monitor editor. Monitors on
   zmc are unchanged.
+- Search events in plain words, on a page of its own. Each result shows the
+  text that matched and plays the event from that moment, and "More like
+  this" finds similar events. The search and its filters stay in the address
+  bar. It shows in the menu only when event search is on in zm-api, which
+  needs MariaDB 11.8 or newer, and it reads zm-next's descriptions, notes
+  and tags.
+- Findings: the number plates, vehicle speeds, recognised faces and written
+  reviews that zm-next sends to zm-api, on one page and on each event. Find a
+  plate by the whole of it, a part, or with one wrong character. Speeds are in
+  km/h or mph. A plate or a name you search for stays out of the address bar.
+  It shows in the menu only when zm-api keeps findings.
+- Activity, a page for administrators that shows who did what: sign-ins,
+  changes with the old and new values, exports, and what was refused or
+  failed. It filters by person, action, result, object, address and time,
+  and downloads as CSV. A monitor's page and a user's form link to their own
+  history. It needs a zm-api with an audit log, and stays hidden without one.
+- Redacted copies: from an event, make a copy for somebody who is in it, with
+  everybody else covered. Choose people, faces, number plates or vehicles.
+  You can look up who is in the recording first and choose who stays visible.
+  The page shows the progress, plays, downloads and deletes copies, and says
+  when each one expires. It needs a zm-api with redaction and zm-next on the
+  server, and the link stays hidden without the first.
+- A monitor on zm-next says why it records or detects nothing. Its watch page,
+  its Detection page and its editor show what zm-api found, such as a privacy
+  zone that can't be placed or a GPU that failed. When no detection model is
+  installed, they show the command that fetches one, ready to copy. It needs a
+  zm-api that reports problems.
+- The Detection page names the model a camera uses when nobody chose one, shows
+  each model's license, and warns that AGPL-3.0 has conditions to check. The
+  default confidence follows the chosen model. A confidence you set yourself
+  stays.
+- Event descriptions by a vision model. Settings, Event Descriptions takes one
+  provider for the whole server: a local server or a company, with its model,
+  address and key. A test button shows what the provider answers. Each camera
+  has two switches on its Detection page, off until you turn them on: describe
+  events, and take a second look at events. When pictures leave your network,
+  both pages say so beside the choice, and a change that sends more cameras'
+  pictures somewhere else asks first. It needs a newer zm-api and stays hidden
+  without one.
+- A problem that stops a zm-next monitor recording shows in red, above the
+  others. Older zm-api versions don't say which those are, and all stay amber.
+- On a phone held sideways, a notice on the watch page scrolls away and leaves
+  the picture its full size.
 
 ### Fixed
 
 - The watch page on a phone gives the picture the full width, with the details
   below it. Before, the details kept their width and the picture was about
   40 px wide.
+- On a phone, the watch page's Unmute, Fullscreen, Stop and Edit configuration
+  buttons can be reached. They lay past the edge of the screen.
+- The event page on a phone shows its details below the picture. They stood
+  beside it and left it a third of the screen.
+- A screen reader says which switch it is on in the monitor editor. It said
+  only "Enabled" or "Disabled".
+- The watch page says "Alarm forced" only after you forced one. It lit up for
+  every detection.
+- The watch page gives the colour depth in bits. It said "4 bit color" for a
+  32 bit picture.
+- The Detection page of a monitor on zmc has the switch to zm-next, where
+  zm-next can run the monitor. The classic skin had no switch at all.
+- Activity says in words that somebody tested the vision model.
+- A live picture that stops says so. The watch page, the console, montage and
+  cycle say "No picture since 08:41:20" on the picture instead of LIVE, on
+  every player and both engines, and on zm-next they say why. Before, the last
+  picture stayed up as LIVE with its old frame rate.
+- What zm-next reports about a camera is in plain words, such as "The camera
+  stopped sending" for "End of file". The original is still shown for support.
 - A finger scrolls the page when it starts on the live picture or the event
   player, and a pinch there zooms the picture and not the page as well.
 

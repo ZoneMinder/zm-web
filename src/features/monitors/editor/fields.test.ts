@@ -45,6 +45,8 @@ describe('Source tab visibility follows the legacy per-type form', () => {
     const type = TABS.flatMap((t) => t.fields).find((f) => f.key === 'type')!;
     expect(type.options!.map((o) => o.value).sort()).toEqual(['Ffmpeg', 'File', 'Local', 'Remote', 'VNC', 'WebSite']);
     expect(TABS.flatMap((t) => t.fields).some((f) => f.key === 'rtsp_describe')).toBe(false);
+    // ZoneMinder replaced Function by Capturing, Analysing and Recording. Choosing one changed nothing.
+    expect(TABS.flatMap((t) => t.fields).some((f) => f.key === 'function')).toBe(false);
   });
 
   it('WebSite: URL, plain width/height and no image adjustments; the adjustments group heading goes too', () => {

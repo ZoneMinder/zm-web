@@ -114,6 +114,7 @@ export default function ClassicCyclePage() {
                           protocol="webrtc"
                           monitorId={current.id}
                           monitorName={current.name}
+                          engine={current.capture_engine}
                           orientation={current.orientation}
                           autoStart
                         />
@@ -122,6 +123,7 @@ export default function ClassicCyclePage() {
                           key={current.id}
                           monitorId={current.id}
                           monitorName={current.name}
+                          engine={current.capture_engine}
                           orientation={current.orientation}
                           isActive
                           rotationFit="fill"

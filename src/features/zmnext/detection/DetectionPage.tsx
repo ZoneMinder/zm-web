@@ -6,7 +6,10 @@ import type { Zone } from '@/api/zones';
 import type { FormLook } from '../schema/formLook';
 import { errorAt } from '../schema/pluginSchema';
 import { SettingsForm } from '../schema/SettingsForm';
+import { EngineSwitch } from '../EngineSwitch';
 import { RunningDetectors } from '../RunningDetectors';
+import { CameraVision } from '../vision/CameraVision';
+import { WorkerNotice } from '../WorkerNotice';
 import { DetectionPicture } from './DetectionPicture';
 import { WorkingLine } from './WorkingLine';
 import type { DetectionPageState } from './useDetectionPage';
@@ -26,35 +29,42 @@ export function DetectionPage({ page, look }: { page: DetectionPageState; look: 
   if (!monitor) return <p className="text-sm text-fg-muted">{t('Monitor not found')}</p>;
   if (!page.onZmNext) {
     return (
-      <p className="text-sm text-fg-muted">
-        {t('This monitor runs on zmc, which detects motion in its zones. This page is for monitors on zm-next.')}{' '}
-        <Link to="/monitors/$monitorId/zones" params={{ monitorId: String(monitor.id) }} className={LINK}>{t('Zones')}</Link>
-      </p>
+      <>
+        <p className="text-sm text-fg-muted">
+          {t('This monitor runs on zmc, which detects motion in its zones. This page is for monitors on zm-next.')}{' '}
+          <Link to="/monitors/$monitorId/zones" params={{ monitorId: String(monitor.id) }} className={LINK}>{t('Zones')}</Link>
+        </p>
+        {page.canEdit && <div className="max-w-4xl mt-4"><EngineSwitch monitor={monitor} /></div>}
+      </>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-x-6 gap-y-4 items-start">
-      <div className="min-w-0 lg:sticky lg:top-0">
-        <DetectionPicture
-          monitor={monitor}
-          frame={page.frame}
-          zones={page.zones}
-          boxes={page.boxes}
-          canEdit={page.canEdit}
-          videoTry={page.videoTry}
-          onZoneClick={(zid) => {
-            if (page.canEdit) void navigate({ to: '/monitors/$monitorId/zones', params: { monitorId: String(monitor.id) }, search: { zid } });
-          }}
-        />
-        <WorkingLine page={page} />
+    <>
+      <WorkerNotice problems={page.problems} noModel={page.noModel} className="mb-4 rounded border" />
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-x-6 gap-y-4 items-start">
+        <div className="min-w-0 lg:sticky lg:top-0">
+          <DetectionPicture
+            monitor={monitor}
+            frame={page.frame}
+            zones={page.zones}
+            boxes={page.boxes}
+            canEdit={page.canEdit}
+            videoTry={page.videoTry}
+            onZoneClick={(zid) => {
+              if (page.canEdit) void navigate({ to: '/monitors/$monitorId/zones', params: { monitorId: String(monitor.id) }, search: { zid } });
+            }}
+          />
+          <WorkingLine page={page} />
+        </div>
+        <div className="min-w-0">
+          <Part title={t('Looks for')} look={look}><LooksFor page={page} look={look} /></Part>
+          <Part title={t('Looks in')} look={look}><LooksIn page={page} /></Part>
+          <Part title={t('Records')} look={look}><Records page={page} /></Part>
+          {page.vision.saved && <Part title={t('Describes')} look={look}><CameraVision page={page} look={look} /></Part>}
+        </div>
       </div>
-      <div className="min-w-0">
-        <Part title={t('Looks for')} look={look}><LooksFor page={page} look={look} /></Part>
-        <Part title={t('Looks in')} look={look}><LooksIn page={page} /></Part>
-        <Part title={t('Records')} look={look}><Records page={page} /></Part>
-      </div>
-    </div>
+    </>
   );
 }
 
@@ -83,8 +93,9 @@ function LooksFor({ page, look }: { page: DetectionPageState; look: FormLook }) 
   }
   if (!form) return <RunningDetectors monitor={monitor!} />;
 
-  const first = new Set([...form.only].filter((key) => FIRST.has(key)));
-  const more = new Set([...form.only].filter((key) => !FIRST.has(key)));
+  const isFirst = (key: string) => FIRST.has(key) || (key === 'model_path' && form.modelsKnown);
+  const first = new Set([...form.only].filter(isFirst));
+  const more = new Set([...form.only].filter((key) => !isFirst(key)));
   const refused = [...more].some((key) => errorAt(form.errors, key));
   const shared = { ...form, look, flat: true, disabled: !page.canEdit || page.busy, onChange: detection.change };
   return (

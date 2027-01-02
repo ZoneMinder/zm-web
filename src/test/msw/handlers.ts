@@ -435,7 +435,28 @@ const live: HttpHandler[] = [
   http.get(`${API}/live/:id/hls/master.m3u8`, () => new HttpResponse('#EXTM3U')),
 ];
 
+/** Event search is off on a stock zm-api; a test that wants it overrides these. */
+const SEARCH_OFF = 'Event search is switched off.';
+const searchIsOff = () => HttpResponse.json(
+  { kind: 'SERVICE_UNAVAILABLE_ERROR', error_message: `service unavailable: ${SEARCH_OFF}`, code: null, details: [], reason: SEARCH_OFF },
+  { status: 503 },
+);
+
+/** A stock zm-api keeps no plates, speeds, faces or reviews and makes no redacted copies yet; a test that wants them overrides this. */
+const noRoute = ({ request }: { request: Request }) => HttpResponse.json(
+  { kind: 'NOT_FOUND_ERROR', error_message: `No route for GET ${new URL(request.url).pathname}`, code: null, details: [] },
+  { status: 404 },
+);
+
 const events: HttpHandler[] = [
+  http.get(`${API}/events/:id/results`, noRoute),
+  http.get(`${API}/events/:id/redactions/:job`, noRoute),
+  // A zm-api from before the audit log; a test that wants one overrides this.
+  http.get(`${API}/audit`, () => HttpResponse.json({ kind: 'NOT_FOUND', error_message: 'not found', code: null, details: [] }, { status: 404 })),
+  http.get(`${API}/search`, searchIsOff),
+  http.get(`${API}/search/index`, searchIsOff),
+  http.get(`${API}/search/status`, () => HttpResponse.json({ enabled: false, backend: 'none', reason: SEARCH_OFF })),
+  http.get(`${API}/events/:id/similar`, searchIsOff),
   http.get(`${API}/events`, ({ request }) => {
     const url = new URL(request.url);
     const monitorId = num(url.searchParams.get('monitor_id'));

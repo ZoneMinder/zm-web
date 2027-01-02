@@ -62,6 +62,17 @@ describe('Event detail — player transport', () => {
     expect(await screen.findByText(/0:42 \/ 10:00/)).toBeInTheDocument();
   });
 
+  it('opens at the moment a search result names, once the video is read', async () => {
+    const start = Date.parse(db.events.find((e) => e.id === 101)!.start_date_time!) / 1000;
+    renderRoute(`/events/101?at=${start + 90}`);
+    const video = await player();
+    expect(video.currentTime).toBe(0);
+
+    Object.defineProperty(video, 'duration', { value: 600, configurable: true });
+    fireEvent.loadedMetadata(video);
+    await waitFor(() => expect(video.currentTime).toBe(90));
+  });
+
   it('flips the play control between Play and Pause with the element state', async () => {
     renderRoute('/events/101');
     const video = await player();

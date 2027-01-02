@@ -616,17 +616,34 @@ describe('useWatchPage — live alarm state', () => {
     vi.restoreAllMocks();
   });
 
-  it('flips Force Alarm to Cancel while the stream is in Alarm or Alert, whoever raised it', async () => {
+  it('tells an alarm somebody forced from one a detection raised', async () => {
+    const quiet = { alarm_state: 'idle', alarms_disabled: false, analysing: true };
+    live.value = { ...quiet, alarm_state: 'alarm' };
+    stubMonitor();
+    const { result } = renderHook(() => useWatchPage(7), { wrapper: makeWrapper() });
+    await waitFor(() => expect(result.current.liveAlarm.state).toBe('alarm'));
+    expect(result.current.alarm).toMatchObject({ forced: false, on: true });
+
+    act(() => result.current.alarm.force());
+    await waitFor(() => expect(result.current.alarm.forced).toBe(true));
+    // It ended without a Cancel here, so the next alarm is not the forced one.
+    live.value = quiet;
+    act(() => result.current.liveAlarm.toggle());
+    await waitFor(() => expect(result.current.liveAlarm.state).toBe('idle'));
+    await waitFor(() => expect(result.current.alarm).toMatchObject({ forced: false, on: false }));
+  });
+
+  it('offers classic its Cancel while the stream is in Alarm or Alert, whoever raised it', async () => {
     live.value = { alarm_state: 'alert', alarms_disabled: false, analysing: true };
     stubMonitor();
     const { result } = renderHook(() => useWatchPage(7), { wrapper: makeWrapper() });
     await waitFor(() => expect(result.current.liveAlarm.state).toBe('alert'));
     // MonitorStream.js:1474: the button offers Cancel in Alarm and Alert.
-    expect(result.current.alarm.forced).toBe(true);
+    expect(result.current.alarm.on).toBe(true);
     live.value = { alarm_state: 'idle', alarms_disabled: false, analysing: true };
     act(() => result.current.liveAlarm.toggle());
     await waitFor(() => expect(result.current.liveAlarm.state).toBe('idle'));
-    expect(result.current.alarm.forced).toBe(false);
+    expect(result.current.alarm.on).toBe(false);
   });
 });
 

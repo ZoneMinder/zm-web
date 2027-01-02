@@ -36,6 +36,8 @@ import {
   ChevronsRight,
   RefreshCw,
   ExternalLink,
+  Sparkles,
+  EyeOff,
 } from 'lucide-react';
 
 import { AppShell } from '@/skins/AppShell';
@@ -51,11 +53,14 @@ import { EventEditForm } from '@/features/events/EventEditForm';
 import { ExportEventsModal } from '@/features/events/ExportEventsModal';
 import { GenerateVideoModal } from '@/features/events/GenerateVideoModal';
 import { maxScoreFrameParams } from '@/features/events/maxScoreLink';
+import { useSearchStatus } from '@/features/search/useSearchStatus';
+import { useRedactStatus } from '@/features/redact/useRedactStatus';
 import { useEventFileCheck } from '@/features/events/useEventFileCheck';
 import {
   useCodecOptions, useRateOptions, useReplayModeOptions, useScaleOptions,
 } from '@/features/events/playbackOptions';
 import { PlayerOverlayControls } from '@/features/events/PlayerOverlayControls';
+import { EventFindings } from '../components/EventFindings';
 import { useDocumentTitle } from '../layouts/useDocumentTitle';
 import { TagChips } from '@/features/events/TagChips';
 import { FrameScrubber } from '@/features/events/FrameScrubber';
@@ -79,6 +84,8 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
   // Event stamps render through ZoneMinder's own patterns / server zone.
   const { formatDateTime, formatTime: formatClock } = useDateTimeFormat();
   const s = useEventDetailPage(eventId);
+  const searchOn = useSearchStatus().data?.on === true;
+  const canRedact = useRedactStatus().data === true;
   // Pinch / trackpad-pinch / drag to inspect a detail in the frame.
   const { ref: zoomRef, style: zoomStyle, scale: zoomScale, zoomIn, zoomOut } =
     usePinchZoom<HTMLDivElement>(true, true, { memory: s.zoomMemory });
@@ -99,6 +106,12 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
   const canGoBack = useCanGoBack();
   const { missingPath } = useEventFileCheck(event);
   const [mediaOpen, setMediaOpen] = useState<'export' | 'video' | null>(null);
+
+  // From a list under the player, which may have scrolled out of view.
+  const playFrom = (seconds: number) => {
+    s.seekTo(seconds);
+    playerRef.current?.scrollIntoView?.({ block: 'nearest' });
+  };
 
   // Wire values stay as-is; only the display label is translated.
 
@@ -311,19 +324,23 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
           )}
 
           <div className="flex-1 min-h-0 overflow-auto p-3 grid grid-cols-12 gap-3 items-start">
-            {/* Video Player - 8 columns, or the whole width with the stats hidden */}
-            <div className={clsx('space-y-3', showStats ? 'col-span-8' : 'col-span-12')}>
+            {/* Video Player - 8 columns, or the whole width with the stats
+                hidden. A phone or an upright screen has no room beside it, so
+                the details follow below, as on the watch page. */}
+            <div className={clsx('space-y-3 col-span-12', showStats && 'md:landscape:col-span-8')}>
               {/* The player fits the frame in both directions: a portrait
                   camera used to run off the bottom of the page because only
                   the width was constrained. */}
               <FitBox
                 aspect={videoContainerW / videoContainerH}
                 maxWidth={playerMaxWidthPx}
-                className="h-[calc(100vh-14rem)] min-h-64"
+                height={`min(100vh - 14rem, 100vw / ${videoContainerW / videoContainerH})`}
+                className="min-h-64"
               >
                 <div
                   ref={playerRef}
                   dir="ltr"
+                  data-testid="event-player"
                   className="group relative w-full h-full bg-black overflow-hidden"
                 >
                   {/* Gesture surface: pinch, trackpad-pinch and drag-to-pan
@@ -571,6 +588,8 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
                 <span>{t('Zoom')}: <span className="text-fg">{zoomScale.toFixed(1)}</span>x</span>
               </p>
 
+              <EventFindings eventId={event.id} startTime={startTime} onSeek={playFrom} />
+
               {/* Stats panel — collapsible per-event diagnostics. Pulled
                   from the existing event payload, no extra fetch. */}
               {showStats && (
@@ -697,7 +716,9 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
                 tag input when `#eventStatsDetails` goes (`showEventStats`). */}
             <div
               data-testid="event-sidebar"
-              className={showStats ? 'col-span-4 space-y-3' : 'col-span-12 grid grid-cols-2 gap-3 items-start'}
+              className={clsx('col-span-12', showStats ? 'md:landscape:col-span-4 space-y-3' : 'grid gap-3 items-start')}
+              // Two columns, or one where two would be narrower than a card.
+              style={showStats ? undefined : { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, max(16rem, 40%)), 1fr))' }}
             >
               {showStats && (<>
               {/* Event Details */}
@@ -895,6 +916,21 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
                     {t('Frames')}
                   </Link>
 
+                  {searchOn && (
+                    <Link
+                      to="/events/search"
+                      search={{ like: event.id }}
+                      className={clsx(
+                        'flex items-center justify-center gap-2 w-full px-3 py-1.5 rounded text-sm',
+                        'bg-surface border border-border-subtle',
+                        'text-fg hover:border-border hover:bg-surface-2 transition-colors'
+                      )}
+                    >
+                      <Sparkles size={14} aria-hidden />
+                      {t('More like this')}
+                    </Link>
+                  )}
+
                   {s.reviewSearch && (
                     <Link
                       to="/montagereview"
@@ -985,6 +1021,20 @@ export default function EventDetailPage({ eventId }: { eventId: number }) {
                     <FileVideo size={14} aria-hidden />
                     {t('Generate Video')}
                   </button>
+                  {canRedact && (
+                    <Link
+                      to="/events/$eventId/redact"
+                      params={{ eventId: String(event.id) }}
+                      className={clsx(
+                        'flex items-center justify-center gap-2 w-full px-3 py-1.5 rounded text-sm',
+                        'bg-surface border border-border-subtle',
+                        'text-fg hover:border-border hover:bg-surface-2 transition-colors'
+                      )}
+                    >
+                      <EyeOff size={14} aria-hidden />
+                      {t('Make a redacted copy')}
+                    </Link>
+                  )}
 
                   <RequirePerm feature="events" level="Edit">
                     <button

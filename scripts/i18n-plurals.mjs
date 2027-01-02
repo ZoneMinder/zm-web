@@ -39,7 +39,7 @@ const PLURALS = {
 const SINGULARS = Object.fromEntries(Object.entries(PLURALS).map(([s, p]) => [p, s]));
 
 /** Words after {{count}} that are not the noun: adjectives to look past… */
-const ADJECTIVES = new Set(['unsaved', 'pending', 'matching', 'new', 'other', 'open', 'archived', 'active', 'enabled', 'disabled']);
+const ADJECTIVES = new Set(['old', 'unsaved', 'pending', 'matching', 'new', 'other', 'open', 'archived', 'active', 'enabled', 'disabled']);
 /** …and tails where the count has no noun to inflect (same text both forms). */
 const NO_NOUN = new Set(['more', 'active', 'min', 'selected', 'stopped', 'total', 'ago', 'h', 'm', 's', 'fps', 'remaining', 'listed', 'shown', 'matching', 'pending', 'live', 'invalid', 'of']);
 

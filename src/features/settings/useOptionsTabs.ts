@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getConfigCategories } from '@/api/configs';
 import { useAuthStore } from '@/stores/auth';
 import { useZmConfig } from '@/features/config/useZmConfig';
+import { useVisionOffered } from '@/features/zmnext/vision/useVisionProvider';
 import { buildOptionsTabs, type OptionsTab } from './optionsTabs';
 
 /**
@@ -13,6 +14,7 @@ import { buildOptionsTabs, type OptionsTab } from './optionsTabs';
 export function useOptionsTabs(): OptionsTab[] {
   const { isAuthenticated } = useAuthStore();
   const x10Enabled = useZmConfig('ZM_OPT_X10', false);
+  const visionOffered = useVisionOffered();
   const { data } = useQuery({
     queryKey: ['configs', 'categories'],
     queryFn: getConfigCategories,
@@ -20,7 +22,7 @@ export function useOptionsTabs(): OptionsTab[] {
     staleTime: 5 * 60_000,
   });
   return useMemo(
-    () => buildOptionsTabs((data ?? []).map((c) => ({ name: c.category, count: c.count })), x10Enabled),
-    [data, x10Enabled],
+    () => buildOptionsTabs((data ?? []).map((c) => ({ name: c.category, count: c.count })), x10Enabled, visionOffered),
+    [data, x10Enabled, visionOffered],
   );
 }

@@ -314,6 +314,14 @@ const CALLS: Record<string, Record<string, Call>> = {
     getZmNextModels: { args: [] },
     streamMonitorDetections: { args: [1, new AbortController().signal, () => {}] },
   },
+  vision: {
+    getVisionSettings: { args: [] },
+    saveVisionSettings: { args: [{ provider: 'openai', model: 'm', server_url: null, allow_data_collection: false, api_key: 'k' }] },
+    removeVisionSettings: { args: [] },
+    testVisionSettings: { args: [{ provider: 'local', model: 'm', server_url: null, allow_data_collection: false }] },
+    getMonitorVision: { args: [1] },
+    saveMonitorVision: { args: [1, { describe_events: true, review_events: false }] },
+  },
   monitorsPermissions: {
     listMonitorsPermissions: { args: [] },
     getMonitorPermission: { args: [1] },
@@ -360,6 +368,38 @@ const CALLS: Record<string, Record<string, Call>> = {
     updateReport: { args: [1, { name: 'r' }] },
     deleteReport: { args: [1] },
     getEventAudit: { args: [] },
+  },
+  results: {
+    listPlates: { args: [{ plate: '1AB2CD', match: 'exact' }] },
+    listSpeeds: { args: [{ over_limit: true }] },
+    listFaces: { args: [{ name: 'Ada' }] },
+    listReviews: { args: [{ rating: 'urgent' }] },
+    getEventResults: { args: [1] },
+    getResultsStatus: { args: [] },
+  },
+  redactions: {
+    listRedactions: { args: [1] },
+    createRedactionPreview: { args: [1] },
+    createRedaction: { args: [1, { cover: ['people'], keep: [2], preview_job_id: 3, style: 'solid', sound: false }] },
+    getRedaction: { args: [1, 2] },
+    deleteRedaction: { args: [1, 2] },
+    getRedactionPreview: { args: [1, 2] },
+    redactionFrameUrl: { url: [1, 2, 'frame-1.jpg', 'tok'] },
+    redactionVideoUrl: { url: [1, 2, 'tok'] },
+    getRedactionStatus: { args: [] },
+    createMediaToken: { args: [] },
+    NoZmNextError: 'pure',
+  },
+  activity: {
+    listActivity: { args: [{ page: 2, page_size: 50, user: 'sam', object_kind: 'monitor', object_id: '4' }] },
+    hasActivityLog: { args: [] },
+    exportActivity: { args: [{ result: 'denied' }] },
+  },
+  search: {
+    searchEvents: { args: [{ q: 'red van', k: 20 }] },
+    similarEvents: { args: [1, 20] },
+    getSearchStatus: { args: [] },
+    getSearchIndexProgress: { args: [] },
   },
   servers: {
     listServers: { args: [] },
@@ -651,6 +691,7 @@ describe('monitor editor fields match UpdateMonitorRequest', () => {
   // Request properties neither editor offers, each for a reason, so a new
   // column the request starts accepting fails here until someone places it.
   const NOT_EDITED: Record<string, string> = {
+    function: 'replaced by Capturing, Analysing and Recording; it changes nothing',
     analysis_image_opacity: 'in no legacy form and read by no 1.39.41 daemon',
     object_detection: 'in no legacy form and read by no 1.39.41 daemon',
     object_detection_model: 'in no legacy form and read by no 1.39.41 daemon',

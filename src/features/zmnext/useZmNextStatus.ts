@@ -1,16 +1,37 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getZmNextStatus, streamMonitorEvents, type WorkerLiveStatus, type ZmNextStatus } from '@/api/zmnext';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getZmNextStatus, streamMonitorEvents, type WorkerLiveStatus, type ZmNextProblem, type ZmNextStatus } from '@/api/zmnext';
 import { useEventStream } from '@/hooks/useEventStream';
 import type { ServerSentEvent } from '@/api/client';
 import type { Monitor } from '@/types';
 import { usesZmNext } from './engine';
-import { workerHealth, type WorkerHealth } from './workerHealth';
+import { problemsOf, workerHealth, type WorkerHealth } from './workerHealth';
 
 /** The stream reports what the worker says; this catches a process that never spoke. */
 export const ZMNEXT_STATUS_POLL_MS = 30_000;
 /** A failing camera sends several changes at once; one read covers them. */
 const REFETCH_DELAY_MS = 500;
+
+type OnEngine = Pick<Monitor, 'id' | 'capture_engine'>;
+
+const statusQuery = (monitor: OnEngine | undefined) => queryOptions({
+  queryKey: ['zmnext', monitor?.id ?? 0],
+  queryFn: () => getZmNextStatus(monitor!.id),
+  enabled: usesZmNext(monitor),
+  refetchInterval: ZMNEXT_STATUS_POLL_MS,
+});
+
+/** What zm-api says is wrong with a monitor. It polls, and opens no stream of its own beside {@link useZmNextStatus}. */
+export function useZmNextProblems(monitor: Monitor): ZmNextProblem[] {
+  const { data } = useQuery(statusQuery(monitor));
+  return usesZmNext(monitor) && data ? problemsOf(data) : [];
+}
+
+/** What the worker is doing, by the same poll. Undefined on zmc, and until it is known. */
+export function useWorkerHealth(monitor: OnEngine): WorkerHealth | undefined {
+  const { data } = useQuery(statusQuery(monitor));
+  return usesZmNext(monitor) && data ? workerHealth(data) : undefined;
+}
 
 export interface ZmNextStatusState {
   /** The monitor runs on zm-next. False means: show nothing. */
@@ -29,12 +50,7 @@ export function useZmNextStatus(monitor: Monitor | undefined): ZmNextStatusState
   const active = usesZmNext(monitor);
   const id = monitor?.id ?? 0;
   const qc = useQueryClient();
-  const q = useQuery({
-    queryKey: ['zmnext', id],
-    queryFn: () => getZmNextStatus(id),
-    enabled: active,
-    refetchInterval: ZMNEXT_STATUS_POLL_MS,
-  });
+  const q = useQuery(statusQuery(monitor));
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {

@@ -17,6 +17,10 @@
  * allowed — see `MonitorOmissions` below.
  */
 import type { components } from './api.generated';
+import type { EventReview, FaceSighting, PlatePass, VehicleSpeed } from '@/api/results';
+import type { RedactionFrame, RedactionPreview, RedactionRequest, RedactionResult, RedactionTrack } from '@/api/redactions';
+import type { ActivityChange, ActivityEntry } from '@/api/activity';
+import type { SearchCitation, SearchFound, SearchIndexProgress } from '@/api/search';
 import type { Monitor, ZmEvent, User } from './index';
 
 type Schemas = components['schemas'];
@@ -48,4 +52,17 @@ export type MonitorDrift = AssertNoDrift<
 >;
 export type EventDrift = AssertNoDrift<Mismatched<ZmEvent, Schemas['EventResponse']>>;
 export type UserDrift = AssertNoDrift<Mismatched<User, Schemas['UserResponse']>>;
-
+export type ActivityChangeDrift = AssertNoDrift<Mismatched<ActivityChange, Schemas['AuditChange']>>;
+export type ActivityDrift = AssertNoDrift<Mismatched<ActivityEntry, Schemas['AuditEntryResponse']>>;
+export type SearchCitationDrift = AssertNoDrift<Mismatched<SearchCitation, Schemas['SearchCitation']>>;
+export type SearchDrift = AssertNoDrift<Mismatched<SearchFound, Schemas['SearchResponse']>>;
+export type SearchIndexDrift = AssertNoDrift<Mismatched<SearchIndexProgress, Schemas['BackfillProgress']>>;
+export type PlateDrift = AssertNoDrift<Mismatched<PlatePass, Schemas['PlatePassResponse']>>;
+export type SpeedDrift = AssertNoDrift<Mismatched<VehicleSpeed, Schemas['VehicleSpeedResponse']>>;
+export type FaceDrift = AssertNoDrift<Mismatched<FaceSighting, Schemas['FaceSightingResponse']>>;
+export type ReviewDrift = AssertNoDrift<Mismatched<EventReview, Schemas['ReviewResponse']>>;
+export type RedactionRequestDrift = AssertNoDrift<Mismatched<RedactionRequest, Schemas['RedactionRequest']>>;
+export type RedactionResultDrift = AssertNoDrift<Mismatched<RedactionResult, Schemas['RedactionResult']>>;
+export type RedactionPreviewDrift = AssertNoDrift<Mismatched<RedactionPreview, Schemas['RedactionPreviewResponse']>>;
+export type RedactionFrameDrift = AssertNoDrift<Mismatched<RedactionFrame, Schemas['RedactionFrame']>>;
+export type RedactionTrackDrift = AssertNoDrift<Mismatched<RedactionTrack, Schemas['RedactionTrack']>>;

@@ -47,6 +47,12 @@ function fakeStream(kind: 'webrtc' | 'hls') {
 }
 vi.mock('@/hooks/useWebRtcStream', () => ({ useWebRtcStream: fakeStream('webrtc') }));
 vi.mock('@/hooks/useHlsStream', () => ({ useHlsStream: fakeStream('hls') }));
+/** What the page is told about its picture; null while it moves. */
+const picture = vi.hoisted(() => ({ stopped: null as { since: number | null } | null }));
+vi.mock('@/features/monitors/usePictureStopped', () => ({
+  usePictureStopped: (active: boolean) => (active ? picture.stopped : null),
+  videoPicture: () => null,
+}));
 
 setupMockServer();
 
@@ -55,6 +61,7 @@ beforeEach(() => {
   stream.state = 'idle';
   stream.error = null;
   stream.hasAudio = false;
+  picture.stopped = null;
   // jsdom implements neither, and the stage mounts a <video> on every render.
   HTMLMediaElement.prototype.load = () => {};
   HTMLMediaElement.prototype.play = () => Promise.resolve();
@@ -102,7 +109,7 @@ describe('modern Watch page', () => {
 
     // Info cards — resolution, type and storage come straight off the record.
     expect(screen.getByText('1920x1080')).toBeInTheDocument();
-    expect(screen.getByText('4 bit color')).toBeInTheDocument();
+    expect(screen.getByText('32 bit color')).toBeInTheDocument();
     expect(screen.getByText('Ffmpeg')).toBeInTheDocument();
     expect(screen.getByText('ID: 1')).toBeInTheDocument();
     expect(screen.getByText('Server: Local')).toBeInTheDocument();
@@ -1396,6 +1403,30 @@ describe('modern Watch page — zm-next worker', () => {
     expect(worker.getByText('5')).toBeInTheDocument();
   });
 
+  it('shows above the picture what zm-api says is wrong, on one event stream', async () => {
+    db.monitors[0] = makeMonitor({ id: 1, name: 'Front Door', capture_engine: 'zm-next' });
+    const asked = serveWorker({ ...running, problems: ['Nothing is recorded, because the privacy zone "Yard" can\'t be placed.'] });
+    server.use(http.get('/api/v3/monitors/:id/pipeline', () => HttpResponse.json({
+      monitor_id: 1, stored: false, graph: { plugins: [] }, no_model: { message: 'No detection model is installed.', command: 'fetch me' },
+    })));
+    renderRoute('/monitors/1');
+    const alert = await screen.findByRole('alert', {}, { timeout: 5_000 });
+    expect(alert).toHaveTextContent('Nothing is recorded, because the privacy zone "Yard" can\'t be placed.');
+    await waitFor(() => expect(alert).toHaveTextContent('No detection model is installed.'));
+    expect(screen.getByText('fetch me')).toBeVisible();
+    await panel();
+    expect(asked.filter((path) => path.endsWith('/events'))).toHaveLength(1);
+    expect(asked.filter((path) => path.endsWith('/zmnext'))).toHaveLength(1);
+  });
+
+  it('shows no alert for a zm-api that names no problems', async () => {
+    db.monitors[0] = makeMonitor({ id: 1, name: 'Front Door', capture_engine: 'zm-next' });
+    serveWorker(running);
+    renderRoute('/monitors/1');
+    await (await panel()).findByText('Running');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('offers a retry when the status cannot be read', async () => {
     db.monitors[0] = makeMonitor({ id: 1, name: 'Front Door', capture_engine: 'zm-next' });
     serveWorker(running);
@@ -1519,5 +1550,36 @@ describe('modern Watch page — detection boxes', () => {
     expect(toggle).toHaveAttribute('title', expect.stringContaining('need WebRTC'));
     expect(screen.queryByTestId('detection-overlay')).not.toBeInTheDocument();
     expect(opened).toEqual([]);
+  });
+});
+
+describe('modern Watch page — a picture that stopped', () => {
+  it('says since when instead of LIVE, with the reason and the original for support', async () => {
+    db.monitors[0] = makeMonitor({ id: 1, name: 'Front Door', capture_engine: 'zm-next' });
+    server.use(http.get('/api/v3/monitors/:id/zmnext', () => HttpResponse.json({
+      supervised: true,
+      use_zmnext: true,
+      worker: { id: 'zmnext_1', name: 'zm-core', state: 'running', restart_count: 0 },
+      live: { state: 'running', streams: { 0: { state: 'capture_failed', error: 'End of file', since_ms: 1 } }, degraded: {} },
+    })));
+    stream.state = 'connected';
+    picture.stopped = { since: new Date('2026-08-21T08:41:20Z').getTime() };
+    renderRoute('/monitors/1');
+    await findWatch('Front Door');
+
+    expect(screen.getByTestId('watch-stream-state')).toHaveTextContent(/^No picture/);
+    expect(screen.getByTestId('watch-stream-state')).not.toHaveTextContent('LIVE');
+    expect(screen.getByTestId('picture-stopped')).toHaveTextContent(/^No picture since .*41:20/);
+    // Once on the picture and once in the worker's panel, which has FFmpeg's words too.
+    expect(await screen.findAllByText('The camera stopped sending')).toHaveLength(2);
+    expect(screen.getByText('Original message: End of file')).toBeInTheDocument();
+  });
+
+  it('says LIVE and nothing more while pictures come', async () => {
+    stream.state = 'connected';
+    renderRoute('/monitors/1');
+    await findWatch('Front Door');
+    expect(screen.getByTestId('watch-stream-state')).toHaveTextContent('LIVE');
+    expect(screen.getByTestId('picture-stopped')).toBeEmptyDOMElement();
   });
 });

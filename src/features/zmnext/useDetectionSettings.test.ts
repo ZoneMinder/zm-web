@@ -17,4 +17,20 @@ describe('defaultsFor', () => {
   ])('knows the picture size for %s', (_name, value, saved, given, expected) => {
     expect(defaultsFor(value, saved, defaults(given), MODELS)).toEqual({ ...defaults(given), input_size: expected });
   });
+
+  // A zm-api that says what each model brings. `plain` brings nothing of its own.
+  const KNOWN = [
+    { name: 'server', input_size: 640, settings: { input_size: 640, conf_threshold: 0.25, model_format: 'yolox' } },
+    { name: 'fine', input_size: 640, settings: { input_size: 640, conf_threshold: 0.5, model_format: 'd_fine' } },
+    { name: 'plain', settings: {} },
+  ];
+  it.each([
+    ['nothing changed', {}, {}, 0.25, 0.25],
+    ['a model with its own', { model_path: 'fine' }, {}, 0.25, 0.5],
+    ['back to the server\'s model', {}, { model_path: 'fine' }, 0.5, 0.25],
+    ['a model without one, where the last model hides the server\'s', { model_path: 'plain' }, { model_path: 'fine' }, 0.5, ''],
+    ['a model without one, where the server\'s is configured', { model_path: 'plain' }, {}, 0.6, 0.6],
+  ])('knows the confidence for %s', (_name, value, saved, given, expected) => {
+    expect(defaultsFor(value, saved, { ...defaults(640), conf_threshold: given }, KNOWN).conf_threshold).toBe(expected);
+  });
 });

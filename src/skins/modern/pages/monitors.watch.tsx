@@ -45,6 +45,8 @@ import { ZonesOverlay } from '@/features/events/ZonesOverlay';
 import { DetectionOverlay } from '@/features/zmnext/DetectionOverlay';
 import { reportedFps, usesZmNext } from '@/features/zmnext/engine';
 import { useIgnoredZoneSettings } from '@/features/zmnext/usePipeline';
+import { MonitorWorkerNotice } from '@/features/zmnext/WorkerNotice';
+import { useActivityLog } from '@/features/activity/useActivityLog';
 import { usePerms } from '@/features/auth/usePerms';
 import { useWatchPrefsStore } from '@/stores/watchPrefs';
 import { Modal } from '@/components/common/Modal';
@@ -55,6 +57,7 @@ import type { CapturingMode, AnalysingMode, RecordingMode } from '@/types';
 import type { PagePropsMap } from '@/skins/types';
 import { RequirePerm } from '@/features/auth/RequirePerm';
 import { MonitorPreview } from '@/components/monitors/MonitorPreview';
+import { PictureStopped } from '@/components/monitors/PictureStopped';
 import { SCALE_VALUES } from '@/features/monitors/watchStage';
 import { useMeasuredBox, stageFitStyle } from '@/features/monitors/useStageFit';
 import { PtzControls } from '@/features/ptz/PtzControls';
@@ -86,6 +89,9 @@ const modeBtn = (active: boolean) =>
       : 'bg-surface text-fg-dim border-border-subtle hover:text-fg hover:border-border',
   );
 
+/** The least height worth giving the picture beside the rail. */
+const MIN_ROW_PX = 320;
+
 /**
  * Watch — the modern skin.
  *
@@ -113,13 +119,15 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
     isMuted, volume, setVolume,
     isFullscreen, isWide,
     editorOpen, openEditor, closeEditor, editorTab, setEditorTab, updateModes, isUpdating,
-    startStream, stopStream, pauseStream, isPaused, viewingFps, changeProtocol, toggleFullscreen,
+    startStream, stopStream, pauseStream, isPaused, stopped, viewingFps, changeProtocol, toggleFullscreen,
     toggleMute, retry, viewMode, setViewMode, stage, downloadImage, isDownloading, contentRef, idle,
   } = page;
   const id = monitorId;
   const { can } = usePerms();
+  const activityLog = useActivityLog();
   const [stageRef, box] = useMeasuredBox<HTMLDivElement>();
   const [regionRef, region] = useMeasuredBox<HTMLDivElement>();
+  const [noticeRef, notice] = useMeasuredBox<HTMLDivElement>();
   // Legacy's watch page filters the monitors it walks with the console's
   // filter bar (watch.php:257-272). Here the bar sits behind a disclosure
   // and the page applies the shared selections whether it is open or not,
@@ -228,6 +236,11 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
     maxHeight: isFullscreen ? '100dvh' : region.height || undefined,
   };
 
+  // Beside the rail, the picture gives way to a notice above it while enough
+  // is left. On a phone held sideways the notice scrolls away instead.
+  const besideNotice = region.height - notice.height;
+  const rowHeight = besideNotice < MIN_ROW_PX ? region.height : besideNotice;
+
   // The live alarm state, when zmc reports it: the word, and its tone.
   const alarmLabel = (s: AlarmState): string => {
     switch (s) {
@@ -252,7 +265,9 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
       ? { label: t('Connecting'), dot: 'bg-warn', text: 'text-white' }
       : isPaused
         ? { label: t('Paused'), dot: 'bg-fg-dim', text: 'text-white' }
-        : { label: t('LIVE'), dot: 'bg-recording', text: 'text-white' };
+        : stopped !== null
+          ? { label: t('No picture'), dot: 'bg-warn', text: 'text-white' }
+          : { label: t('LIVE'), dot: 'bg-recording', text: 'text-white' };
 
   const videoPanel = (
     <div
@@ -306,11 +321,13 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
         <MonitorPreview
           monitorId={monitor.id}
           monitorName={monitor.name}
+          engine={monitor.capture_engine}
           orientation={monitor.orientation}
           isActive
           rotationFit="fit"
         />
       )}
+      {!stills && isActive && <PictureStopped stopped={stopped} monitor={monitor} />}
 
       {/* Digital zoom steps: legacy's Zoom IN / Zoom OUT over the picture.
           Out of the way until the pointer is over the stage. */}
@@ -373,14 +390,16 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
       {!stills && (isActive || isStreaming) && (
         <div className="absolute inset-x-0 bottom-0 px-2 py-1.5 bg-black/55 z-10">
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5 shrink-0" data-testid="watch-stream-state">
-              <span aria-hidden className={clsx('w-1.5 h-1.5 rounded-full', streamStateMark.dot)} />
-              <span className={clsx('text-xs font-medium', streamStateMark.text)}>
+            <span className="flex items-center gap-1.5 min-w-0" data-testid="watch-stream-state">
+              <span aria-hidden className={clsx('w-1.5 h-1.5 rounded-full shrink-0', streamStateMark.dot)} />
+              <span className={clsx('text-xs font-medium truncate', streamStateMark.text)}>
                 {streamStateMark.label} {isStreaming && <>&middot; {protocolLabel}</>}
               </span>
             </span>
 
-            {/* Runtime: capture-process state + fps (legacy State / Capturing FPS readout) */}
+            {/* Runtime: capture-process state + fps (legacy State / Capturing
+                FPS readout). On a phone it gives way to the buttons. */}
+            <div className="min-w-0 truncate" style={{ flexShrink: 99 }}>
             {runtime && (
               <span className="text-xs font-mono tabular-nums text-white/70 whitespace-nowrap" data-testid="watch-runtime">
                 {liveAlarm.state ? (
@@ -415,10 +434,11 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
             )}
 
             {liveStats && (
-              <span className="text-xs font-mono tabular-nums text-white/70 whitespace-nowrap">
+              <span className="ms-3 text-xs font-mono tabular-nums text-white/70 whitespace-nowrap">
                 {t('{{count}} packets', { count: liveStats.packets_processed })}
               </span>
             )}
+            </div>
 
             <div className="ms-auto flex items-center gap-1 shrink-0">
               {hasAudio && (
@@ -545,7 +565,7 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
     <Panel title={t('Details')} icon={<Info size={16} />}>
       <dl className="space-y-1.5 text-sm">
         <Row label={t('Resolution')} value={`${monitor.width}x${monitor.height}`} mono />
-        <Row label={t('Colour depth')} value={t('{{bits}} bit color', { bits: monitor.colours })} />
+        <Row label={t('Colour depth')} value={t('{{bits}} bit color', { bits: monitor.colours * 8 })} />
         <Row label={t('Type')} value={monitor.type || t('Unknown')} />
         <Row
           label={t('Source')}
@@ -689,6 +709,11 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
           <Row label={t('Event Prefix')} value={monitor.event_prefix} mono />
         )}
       </dl>
+      {activityLog && (
+        <Link to="/activity" search={{ object_kind: 'monitor', object_id: id }} className="block pt-3 text-xs text-accent hover:underline">
+          {t('Who changed this monitor')}
+        </Link>
+      )}
     </Panel>
   );
 
@@ -930,7 +955,7 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
             </div>
           )}
 
-          <div className="ms-auto flex items-center gap-2 shrink-0">
+          <div className="ms-auto flex flex-wrap items-center gap-2">
             {canViewSystem && !page.isWebSite && (
               <button
                 type="button"
@@ -1031,7 +1056,7 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
             </button>
 
             <RequirePerm feature="monitors" level="Edit">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {/* Enable / Disable Alarms (`zmu -c` / `-n`). Amber while
                     alarms are off, since that is a state worth noticing. */}
                 {liveAlarm.ready && (
@@ -1114,9 +1139,15 @@ export default function MonitorWatchPage({ monitorId }: PagePropsMap['monitors.w
             follows below them, so the picture never ends below the fold and
             the table is one scroll away, where legacy puts it. */}
         <div ref={regionRef} className="flex-1 min-h-0 overflow-y-auto" data-testid="watch-scroll">
+        {/* The editor covers this page and has its own. */}
+        <div ref={noticeRef}>{!editorOpen && <MonitorWorkerNotice monitor={monitor} className="border-b" />}</div>
         {/* Fullscreen takes this whole region, rail included, as legacy's
             Fullscreen takes `#content` with the PTZ panel. */}
-        <div ref={contentRef} className="flex flex-col md:landscape:flex-row md:landscape:h-full overflow-y-auto bg-bg">
+        <div
+          ref={contentRef}
+          className="flex flex-col md:landscape:flex-row md:landscape:h-(--row) overflow-y-auto bg-bg"
+          style={{ '--row': rowHeight > 0 ? `${rowHeight}px` : '100%' } as CSSProperties}
+        >
           {/* The picture takes the frame; the rail scrolls beside it. A phone
               or an upright screen has no room for both, so the rail follows
               below and scrolls with the page. */}

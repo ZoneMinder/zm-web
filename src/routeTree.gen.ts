@@ -11,11 +11,14 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ActivityIndexRouteImport } from './routes/activity/index'
 import { Route as AuditIndexRouteImport } from './routes/audit/index'
 import { Route as CycleIndexRouteImport } from './routes/cycle/index'
 import { Route as EventsIndexRouteImport } from './routes/events/index'
 import { Route as EventsEventIdRouteImport } from './routes/events/$eventId'
 import { Route as EventsExportRouteImport } from './routes/events/export'
+import { Route as EventsResultsRouteImport } from './routes/events/results'
+import { Route as EventsSearchRouteImport } from './routes/events/search'
 import { Route as EventsTagsRouteImport } from './routes/events/tags'
 import { Route as FiltersIndexRouteImport } from './routes/filters/index'
 import { Route as GroupsIndexRouteImport } from './routes/groups/index'
@@ -39,9 +42,11 @@ import { Route as SettingsServersRouteImport } from './routes/settings/servers'
 import { Route as SettingsStateRouteImport } from './routes/settings/state'
 import { Route as SettingsStorageRouteImport } from './routes/settings/storage'
 import { Route as SettingsUsersRouteImport } from './routes/settings/users'
+import { Route as SettingsVisionRouteImport } from './routes/settings/vision'
 import { Route as TimelineIndexRouteImport } from './routes/timeline/index'
 import { Route as ZonesIndexRouteImport } from './routes/zones/index'
 import { Route as EventsEventIdFramesRouteImport } from './routes/events/$eventId_.frames'
+import { Route as EventsEventIdRedactRouteImport } from './routes/events/$eventId_.redact'
 import { Route as EventsEventIdStatsRouteImport } from './routes/events/$eventId_.stats'
 import { Route as MonitorsMonitorIdDetectionRouteImport } from './routes/monitors/$monitorId_.detection'
 import { Route as MonitorsMonitorIdZonesRouteImport } from './routes/monitors/$monitorId_.zones'
@@ -59,6 +64,11 @@ const IndexRoute = IndexRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActivityIndexRoute = ActivityIndexRouteImport.update({
+  id: '/activity/',
+  path: '/activity/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuditIndexRoute = AuditIndexRouteImport.update({
@@ -84,6 +94,16 @@ const EventsEventIdRoute = EventsEventIdRouteImport.update({
 const EventsExportRoute = EventsExportRouteImport.update({
   id: '/events/export',
   path: '/events/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsResultsRoute = EventsResultsRouteImport.update({
+  id: '/events/results',
+  path: '/events/results',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsSearchRoute = EventsSearchRouteImport.update({
+  id: '/events/search',
+  path: '/events/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EventsTagsRoute = EventsTagsRouteImport.update({
@@ -202,6 +222,11 @@ const SettingsUsersRoute = SettingsUsersRouteImport.update({
   path: '/settings/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsVisionRoute = SettingsVisionRouteImport.update({
+  id: '/settings/vision',
+  path: '/settings/vision',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TimelineIndexRoute = TimelineIndexRouteImport.update({
   id: '/timeline/',
   path: '/timeline/',
@@ -215,6 +240,11 @@ const ZonesIndexRoute = ZonesIndexRouteImport.update({
 const EventsEventIdFramesRoute = EventsEventIdFramesRouteImport.update({
   id: '/events/$eventId_/frames',
   path: '/events/$eventId/frames',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsEventIdRedactRoute = EventsEventIdRedactRouteImport.update({
+  id: '/events/$eventId_/redact',
+  path: '/events/$eventId/redact',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EventsEventIdStatsRoute = EventsEventIdStatsRouteImport.update({
@@ -265,6 +295,8 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/events/$eventId': typeof EventsEventIdRoute
   '/events/export': typeof EventsExportRoute
+  '/events/results': typeof EventsResultsRoute
+  '/events/search': typeof EventsSearchRoute
   '/events/tags': typeof EventsTagsRoute
   '/monitors/$monitorId': typeof MonitorsMonitorIdRoute
   '/monitors/edit': typeof MonitorsEditRoute
@@ -280,6 +312,8 @@ export interface FileRoutesByFullPath {
   '/settings/state': typeof SettingsStateRoute
   '/settings/storage': typeof SettingsStorageRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/settings/vision': typeof SettingsVisionRoute
+  '/activity/': typeof ActivityIndexRoute
   '/audit/': typeof AuditIndexRoute
   '/cycle/': typeof CycleIndexRoute
   '/events/': typeof EventsIndexRoute
@@ -294,6 +328,7 @@ export interface FileRoutesByFullPath {
   '/timeline/': typeof TimelineIndexRoute
   '/zones/': typeof ZonesIndexRoute
   '/events/$eventId/frames': typeof EventsEventIdFramesRoute
+  '/events/$eventId/redact': typeof EventsEventIdRedactRoute
   '/events/$eventId/stats': typeof EventsEventIdStatsRoute
   '/monitors/$monitorId/detection': typeof MonitorsMonitorIdDetectionRoute
   '/monitors/$monitorId/zones': typeof MonitorsMonitorIdZonesRoute
@@ -308,6 +343,8 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/events/$eventId': typeof EventsEventIdRoute
   '/events/export': typeof EventsExportRoute
+  '/events/results': typeof EventsResultsRoute
+  '/events/search': typeof EventsSearchRoute
   '/events/tags': typeof EventsTagsRoute
   '/monitors/$monitorId': typeof MonitorsMonitorIdRoute
   '/monitors/edit': typeof MonitorsEditRoute
@@ -323,6 +360,8 @@ export interface FileRoutesByTo {
   '/settings/state': typeof SettingsStateRoute
   '/settings/storage': typeof SettingsStorageRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/settings/vision': typeof SettingsVisionRoute
+  '/activity': typeof ActivityIndexRoute
   '/audit': typeof AuditIndexRoute
   '/cycle': typeof CycleIndexRoute
   '/events': typeof EventsIndexRoute
@@ -337,6 +376,7 @@ export interface FileRoutesByTo {
   '/timeline': typeof TimelineIndexRoute
   '/zones': typeof ZonesIndexRoute
   '/events/$eventId/frames': typeof EventsEventIdFramesRoute
+  '/events/$eventId/redact': typeof EventsEventIdRedactRoute
   '/events/$eventId/stats': typeof EventsEventIdStatsRoute
   '/monitors/$monitorId/detection': typeof MonitorsMonitorIdDetectionRoute
   '/monitors/$monitorId/zones': typeof MonitorsMonitorIdZonesRoute
@@ -352,6 +392,8 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/events/$eventId': typeof EventsEventIdRoute
   '/events/export': typeof EventsExportRoute
+  '/events/results': typeof EventsResultsRoute
+  '/events/search': typeof EventsSearchRoute
   '/events/tags': typeof EventsTagsRoute
   '/monitors/$monitorId': typeof MonitorsMonitorIdRoute
   '/monitors/edit': typeof MonitorsEditRoute
@@ -367,6 +409,8 @@ export interface FileRoutesById {
   '/settings/state': typeof SettingsStateRoute
   '/settings/storage': typeof SettingsStorageRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/settings/vision': typeof SettingsVisionRoute
+  '/activity/': typeof ActivityIndexRoute
   '/audit/': typeof AuditIndexRoute
   '/cycle/': typeof CycleIndexRoute
   '/events/': typeof EventsIndexRoute
@@ -381,6 +425,7 @@ export interface FileRoutesById {
   '/timeline/': typeof TimelineIndexRoute
   '/zones/': typeof ZonesIndexRoute
   '/events/$eventId_/frames': typeof EventsEventIdFramesRoute
+  '/events/$eventId_/redact': typeof EventsEventIdRedactRoute
   '/events/$eventId_/stats': typeof EventsEventIdStatsRoute
   '/monitors/$monitorId_/detection': typeof MonitorsMonitorIdDetectionRoute
   '/monitors/$monitorId_/zones': typeof MonitorsMonitorIdZonesRoute
@@ -397,6 +442,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/events/$eventId'
     | '/events/export'
+    | '/events/results'
+    | '/events/search'
     | '/events/tags'
     | '/monitors/$monitorId'
     | '/monitors/edit'
@@ -412,6 +459,8 @@ export interface FileRouteTypes {
     | '/settings/state'
     | '/settings/storage'
     | '/settings/users'
+    | '/settings/vision'
+    | '/activity/'
     | '/audit/'
     | '/cycle/'
     | '/events/'
@@ -426,6 +475,7 @@ export interface FileRouteTypes {
     | '/timeline/'
     | '/zones/'
     | '/events/$eventId/frames'
+    | '/events/$eventId/redact'
     | '/events/$eventId/stats'
     | '/monitors/$monitorId/detection'
     | '/monitors/$monitorId/zones'
@@ -440,6 +490,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/events/$eventId'
     | '/events/export'
+    | '/events/results'
+    | '/events/search'
     | '/events/tags'
     | '/monitors/$monitorId'
     | '/monitors/edit'
@@ -455,6 +507,8 @@ export interface FileRouteTypes {
     | '/settings/state'
     | '/settings/storage'
     | '/settings/users'
+    | '/settings/vision'
+    | '/activity'
     | '/audit'
     | '/cycle'
     | '/events'
@@ -469,6 +523,7 @@ export interface FileRouteTypes {
     | '/timeline'
     | '/zones'
     | '/events/$eventId/frames'
+    | '/events/$eventId/redact'
     | '/events/$eventId/stats'
     | '/monitors/$monitorId/detection'
     | '/monitors/$monitorId/zones'
@@ -483,6 +538,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/events/$eventId'
     | '/events/export'
+    | '/events/results'
+    | '/events/search'
     | '/events/tags'
     | '/monitors/$monitorId'
     | '/monitors/edit'
@@ -498,6 +555,8 @@ export interface FileRouteTypes {
     | '/settings/state'
     | '/settings/storage'
     | '/settings/users'
+    | '/settings/vision'
+    | '/activity/'
     | '/audit/'
     | '/cycle/'
     | '/events/'
@@ -512,6 +571,7 @@ export interface FileRouteTypes {
     | '/timeline/'
     | '/zones/'
     | '/events/$eventId_/frames'
+    | '/events/$eventId_/redact'
     | '/events/$eventId_/stats'
     | '/monitors/$monitorId_/detection'
     | '/monitors/$monitorId_/zones'
@@ -527,6 +587,8 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   EventsEventIdRoute: typeof EventsEventIdRoute
   EventsExportRoute: typeof EventsExportRoute
+  EventsResultsRoute: typeof EventsResultsRoute
+  EventsSearchRoute: typeof EventsSearchRoute
   EventsTagsRoute: typeof EventsTagsRoute
   MonitorsMonitorIdRoute: typeof MonitorsMonitorIdRoute
   MonitorsEditRoute: typeof MonitorsEditRoute
@@ -542,6 +604,8 @@ export interface RootRouteChildren {
   SettingsStateRoute: typeof SettingsStateRoute
   SettingsStorageRoute: typeof SettingsStorageRoute
   SettingsUsersRoute: typeof SettingsUsersRoute
+  SettingsVisionRoute: typeof SettingsVisionRoute
+  ActivityIndexRoute: typeof ActivityIndexRoute
   AuditIndexRoute: typeof AuditIndexRoute
   CycleIndexRoute: typeof CycleIndexRoute
   EventsIndexRoute: typeof EventsIndexRoute
@@ -556,6 +620,7 @@ export interface RootRouteChildren {
   TimelineIndexRoute: typeof TimelineIndexRoute
   ZonesIndexRoute: typeof ZonesIndexRoute
   EventsEventIdFramesRoute: typeof EventsEventIdFramesRoute
+  EventsEventIdRedactRoute: typeof EventsEventIdRedactRoute
   EventsEventIdStatsRoute: typeof EventsEventIdStatsRoute
   MonitorsMonitorIdDetectionRoute: typeof MonitorsMonitorIdDetectionRoute
   MonitorsMonitorIdZonesRoute: typeof MonitorsMonitorIdZonesRoute
@@ -580,6 +645,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/activity/': {
+      id: '/activity/'
+      path: '/activity'
+      fullPath: '/activity/'
+      preLoaderRoute: typeof ActivityIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/audit/': {
@@ -615,6 +687,20 @@ declare module '@tanstack/react-router' {
       path: '/events/export'
       fullPath: '/events/export'
       preLoaderRoute: typeof EventsExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events/results': {
+      id: '/events/results'
+      path: '/events/results'
+      fullPath: '/events/results'
+      preLoaderRoute: typeof EventsResultsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events/search': {
+      id: '/events/search'
+      path: '/events/search'
+      fullPath: '/events/search'
+      preLoaderRoute: typeof EventsSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/events/tags': {
@@ -778,6 +864,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/vision': {
+      id: '/settings/vision'
+      path: '/settings/vision'
+      fullPath: '/settings/vision'
+      preLoaderRoute: typeof SettingsVisionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/timeline/': {
       id: '/timeline/'
       path: '/timeline'
@@ -797,6 +890,13 @@ declare module '@tanstack/react-router' {
       path: '/events/$eventId/frames'
       fullPath: '/events/$eventId/frames'
       preLoaderRoute: typeof EventsEventIdFramesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events/$eventId_/redact': {
+      id: '/events/$eventId_/redact'
+      path: '/events/$eventId/redact'
+      fullPath: '/events/$eventId/redact'
+      preLoaderRoute: typeof EventsEventIdRedactRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/events/$eventId_/stats': {
@@ -863,6 +963,8 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   EventsEventIdRoute: EventsEventIdRoute,
   EventsExportRoute: EventsExportRoute,
+  EventsResultsRoute: EventsResultsRoute,
+  EventsSearchRoute: EventsSearchRoute,
   EventsTagsRoute: EventsTagsRoute,
   MonitorsMonitorIdRoute: MonitorsMonitorIdRoute,
   MonitorsEditRoute: MonitorsEditRoute,
@@ -878,6 +980,8 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsStateRoute: SettingsStateRoute,
   SettingsStorageRoute: SettingsStorageRoute,
   SettingsUsersRoute: SettingsUsersRoute,
+  SettingsVisionRoute: SettingsVisionRoute,
+  ActivityIndexRoute: ActivityIndexRoute,
   AuditIndexRoute: AuditIndexRoute,
   CycleIndexRoute: CycleIndexRoute,
   EventsIndexRoute: EventsIndexRoute,
@@ -892,6 +996,7 @@ const rootRouteChildren: RootRouteChildren = {
   TimelineIndexRoute: TimelineIndexRoute,
   ZonesIndexRoute: ZonesIndexRoute,
   EventsEventIdFramesRoute: EventsEventIdFramesRoute,
+  EventsEventIdRedactRoute: EventsEventIdRedactRoute,
   EventsEventIdStatsRoute: EventsEventIdStatsRoute,
   MonitorsMonitorIdDetectionRoute: MonitorsMonitorIdDetectionRoute,
   MonitorsMonitorIdZonesRoute: MonitorsMonitorIdZonesRoute,

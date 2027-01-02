@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import { clsx } from 'clsx';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { effectText, streamStateText } from '../workerText';
+import { effectText, streamErrorText, streamStateText } from '../workerText';
 import type { DetectionBoxes } from '../useLiveDetections';
 import { ago } from './ago';
 import type { DetectionPageState } from './useDetectionPage';
@@ -33,12 +33,15 @@ function say(working: Working, boxes: DetectionBoxes, t: TFunction): string {
     case 'unsupervised': return t('Not working: {{reason}}', { reason: t('zm-api does not control capture on this server.') });
     case 'down': return working.reason ? t('Not working: {{reason}}', { reason: working.reason }) : t('Not working. The capture worker is not running.');
     case 'camera': return t('Not working: {{reason}}', {
-      reason: [streamStateText(t, working.stream.state), working.stream.error].filter(Boolean).join('. '),
+      reason: [streamStateText(t, working.stream.state), streamErrorText(t, working.stream)].filter(Boolean).join('. '),
     });
     case 'degraded': return effectText(t, working.part.effect, working.part.component);
+    case 'notRecording': return t('Not recording, for the reason shown on this page.');
+    case 'problem':
     case 'ok': {
       const things = inView(boxes, t);
       if (things) return t('Working. Sees: {{things}}', { things });
+      if (working.kind === 'problem') return t('Running, with the problem shown on this page.');
       return boxes.refused ? t('Working.') : t('Working. Nothing in view.');
     }
   }
@@ -56,10 +59,10 @@ export function WorkingLine({ page }: { page: DetectionPageState }) {
     <div className="mt-2 flex items-start gap-2 text-sm" data-testid="detection-working">
       <span className={clsx('mt-1.5 w-2 h-2 rounded-full shrink-0', DOT[working.tone])} aria-hidden />
       <div className="min-w-0">
-        <p className={clsx('break-words', TEXT[working.tone])}>
+        <p className={clsx('break-words', TEXT[working.tone])} title={(working.kind === 'camera' && working.stream.error) || undefined}>
           {say(working, page.boxes, t)}
           {off && canEdit && <> <Link {...watch} search={{ edit: true, tab: off }} className="text-accent underline">{t('Change')}</Link></>}
-          {working.tone === 'danger' && <> <Link {...watch} className="text-accent underline">{t('Open watch page')}</Link></>}
+          {working.tone === 'danger' && working.kind !== 'notRecording' && <> <Link {...watch} className="text-accent underline">{t('Open watch page')}</Link></>}
         </p>
         {lastEvent && (
           <p className="text-fg-muted">

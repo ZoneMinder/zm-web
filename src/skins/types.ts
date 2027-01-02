@@ -43,8 +43,12 @@ export type PageKey =
   | 'events.frames'
   | 'events.frame'
   | 'events.stats'
+  | 'events.redact'
   | 'events.tags'
+  | 'events.search'
+  | 'events.results'
   | 'events.export'
+  | 'activity'
   | 'filters'
   | 'groups'
   | 'logs'
@@ -64,7 +68,8 @@ export type PageKey =
   | 'settings.encoderTemplates'
   | 'settings.menu'
   | 'settings.privacy'
-  | 'settings.cron';
+  | 'settings.cron'
+  | 'settings.vision';
 
 /** Props a route passes into a page. Pages without params take `{}`. */
 export interface PagePropsMap {
@@ -88,8 +93,12 @@ export interface PagePropsMap {
   'events.frame': { eventId: number; frameId: number };
   /** No `frameId` opens the max-score frame. */
   'events.stats': { eventId: number; frameId?: number };
+  'events.redact': { eventId: number };
   'events.tags': Record<never, never>;
+  'events.search': Record<never, never>;
+  'events.results': Record<never, never>;
   'events.export': Record<never, never>;
+  activity: Record<never, never>;
   filters: Record<never, never>;
   groups: Record<never, never>;
   logs: Record<never, never>;
@@ -115,6 +124,7 @@ export interface PagePropsMap {
    */
   'settings.privacy': { variant: 'gate' | 'page' };
   'settings.cron': Record<never, never>;
+  'settings.vision': Record<never, never>;
 }
 
 export type PageComponent<K extends PageKey> = ComponentType<PagePropsMap[K]>;

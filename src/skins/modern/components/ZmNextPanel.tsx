@@ -5,7 +5,7 @@ import { Panel } from '@/components/common/Panel';
 import { Button } from '@/components/common/Button';
 import { useZmNextStatus } from '@/features/zmnext/useZmNextStatus';
 import type { WorkerHealth } from '@/features/zmnext/workerHealth';
-import { effectText, streamStateText } from '@/features/zmnext/workerText';
+import { effectText, streamErrorText, streamStateText } from '@/features/zmnext/workerText';
 import type { Monitor } from '@/types';
 import { Row } from './Row';
 
@@ -68,8 +68,10 @@ function Health({ health, capturing }: { health: WorkerHealth; capturing: boolea
       <Row label={t('Engine')} value="zm-next" />
       <Row label={t('State')} value={state.label} tone={state.tone} notes={stateNotes} />
       {health.streams.map((stream) => {
+        const words = streamErrorText(t, stream);
         const notes = stream.state === 'streaming' ? [] : [
-          ...(stream.error ? [stream.error] : []),
+          ...(words ? [words] : []),
+          ...(stream.error && stream.error !== words ? [t('Original message: {{text}}', { text: stream.error })] : []),
           ...(stream.attempt != null ? [t('Attempt {{attempt}}', { attempt: stream.attempt })] : []),
         ];
         return (

@@ -40,6 +40,11 @@ export interface WorkerProcess extends DaemonStatus {
   failure_reason?: string | null;
 }
 
+export interface ZmNextProblem {
+  text: string;
+  stops_recording: boolean;
+}
+
 export interface ZmNextStatus {
   monitor_id: number;
   use_zmnext: boolean;
@@ -49,6 +54,10 @@ export interface ZmNextStatus {
   worker?: WorkerProcess | null;
   /** Absent until zm-api has read from the worker's socket. */
   live?: WorkerLiveStatus | null;
+  /** What the monitor goes without and what to do about it, for the operator to read. Absent on an older zm-api. */
+  problems?: string[];
+  /** The same, with what each one stops. Absent on an older zm-api. */
+  problem_details?: ZmNextProblem[];
 }
 
 export async function getZmNextStatus(monitorId: number): Promise<ZmNextStatus> {
@@ -100,6 +109,14 @@ export async function streamMonitorDetections(
   return apiEventStream(`/monitors/${monitorId}/detections`, signal, onEvent);
 }
 
+/** Why a detector that names no model finds nothing. */
+export interface NoModel {
+  /** For the operator to read. */
+  message: string;
+  /** Run on the server, it fetches a model. */
+  command?: string | null;
+}
+
 /** The processing stages a monitor's worker runs. */
 export interface MonitorPipeline {
   monitor_id: number;
@@ -110,6 +127,8 @@ export interface MonitorPipeline {
    * monitor's settings. Absent on a zm-api that only returns stored ones.
    */
   stored?: boolean;
+  /** Set when `graph` detects with the server's own model and that isn't installed. */
+  no_model?: NoModel | null;
 }
 
 export async function getMonitorPipeline(monitorId: number): Promise<MonitorPipeline> {
@@ -178,8 +197,20 @@ export interface DetectionModel {
   input_size?: number | null;
   /** In class id order, when the model carries them. */
   class_names?: string[] | null;
+  /** An SPDX name such as `Apache-2.0`. Null when zm-api doesn't know, absent when it is too old to say. */
+  license?: string | null;
+  /** The detector settings it brings, in place of the server's. */
+  settings?: Record<string, unknown>;
 }
 
-export async function getZmNextModels(): Promise<{ models: DetectionModel[] }> {
+export interface DetectionModels {
+  models: DetectionModel[];
+  /** What a detector gets when nobody chose one, installed or not. Absent on an older zm-api. */
+  default?: string;
+  /** Set when that one isn't installed. */
+  no_model?: NoModel | null;
+}
+
+export async function getZmNextModels(): Promise<DetectionModels> {
   return apiGet('/zmnext/models');
 }

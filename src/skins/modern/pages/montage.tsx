@@ -457,6 +457,7 @@ function MonitorTile({
         protocol={protocol}
         monitorId={m.id}
         monitorName={m.name}
+        engine={m.capture_engine}
         statusText={statusPosition === 'inside' ? caption : undefined}
         showName={statusPosition === 'inside'}
         orientation={m.orientation}

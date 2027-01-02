@@ -400,6 +400,7 @@ export default function MontageReviewPage() {
                           protocol="hls"
                           monitorId={m.id}
                           monitorName={m.name}
+                          engine={m.capture_engine}
                           orientation={m.orientation}
                           autoStart
                           compact

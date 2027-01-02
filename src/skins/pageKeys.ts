@@ -23,8 +23,12 @@ export const ALL_PAGE_KEYS: readonly PageKey[] = [
   'events.frames',
   'events.frame',
   'events.stats',
+  'events.redact',
   'events.tags',
+  'events.search',
+  'events.results',
   'events.export',
+  'activity',
   'filters',
   'groups',
   'logs',
@@ -45,4 +49,5 @@ export const ALL_PAGE_KEYS: readonly PageKey[] = [
   'settings.menu',
   'settings.privacy',
   'settings.cron',
+  'settings.vision',
 ];

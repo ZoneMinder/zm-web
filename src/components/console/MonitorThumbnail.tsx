@@ -85,6 +85,8 @@ export function MonitorThumbnail({
               <StreamCell
                 protocol={liveProtocol}
                 monitorId={monitor.id}
+                monitorName={monitor.name}
+                engine={monitor.capture_engine}
                 orientation={monitor.orientation}
                 autoStart
                 compact

@@ -61,6 +61,7 @@ export const FLOWS: Flow[] = [
   { id: 'watch.ptz-stop', page: 'monitors.watch', skins: ['classic'], rows: ['watch:45'] },
   { id: 'watch.stills', page: 'monitors.watch', skins: ['modern'] },
   { id: 'watch.start-failure-retry', page: 'monitors.watch', skins: BOTH, rows: ['watch:21'] },
+  { id: 'watch.picture-stopped', page: 'monitors.watch', skins: BOTH },
   { id: 'watch.view-only', page: 'monitors.watch', skins: BOTH, rows: ['watch:74'] },
   { id: 'watch.viewing-timeout', page: 'monitors.watch', skins: BOTH, rows: ['watch:71'] },
   { id: 'watch.classic-back', page: 'monitors.watch', skins: ['classic'], rows: ['watch:2'] },
@@ -124,6 +125,10 @@ export const FLOWS: Flow[] = [
   { id: 'events.show-all-rows', page: 'events.list', skins: BOTH, rows: ['events:T4', 'events:T6'] },
   { id: 'events.hover-preview', page: 'events.list', skins: BOTH, rows: ['events:C1'] },
   { id: 'events.manage-tags', page: 'events.tags', skins: BOTH, rows: ['events:E19'] },
+  { id: 'search.find-and-play', page: 'events.search', skins: BOTH },
+  { id: 'results.find-plate-and-play', page: 'events.results', skins: BOTH },
+  { id: 'activity.find-and-open', page: 'activity', skins: BOTH },
+  { id: 'redact.make-copy', page: 'events.redact', skins: BOTH },
   { id: 'events.export-page', page: 'events.export', skins: BOTH, rows: ['events:B6', 'event-view:T5'] },
 
   // Filters.
@@ -169,6 +174,9 @@ export const FLOWS: Flow[] = [
   { id: 'zones.undo', page: 'monitors.zones', skins: BOTH, rows: ['monitor:208', 'monitor:209'] },
   { id: 'zones.presets', page: 'monitors.zones', skins: BOTH, rows: ['monitor:211'] },
   { id: 'detection.save', page: 'monitors.detection', skins: BOTH },
+  { id: 'detection.explain', page: 'monitors.detection', skins: BOTH },
+  { id: 'watch.problems', page: 'monitors.watch', skins: BOTH },
+  { id: 'detection.describe', page: 'monitors.detection', skins: BOTH },
   { id: 'zones.all-open-zone', page: 'zones.all', skins: BOTH, rows: ['console:C16', 'console:FT4'] },
 
   // Logs.
@@ -203,6 +211,7 @@ export const FLOWS: Flow[] = [
   { id: 'menu.add', page: 'settings.menu', skins: BOTH, rows: ['options:O8'] },
   { id: 'menu.reset', page: 'settings.menu', skins: ['modern'], rows: ['options:O8b'] },
   { id: 'privacy.answer', page: 'settings.privacy', skins: BOTH, rows: ['options:O10'] },
+  { id: 'vision.set-provider', page: 'settings.vision', skins: BOTH },
   { id: 'cron.crud', page: 'settings.cron', skins: BOTH, rows: ['options:CR1', 'options:CR2', 'options:CR3'] },
 
   // Login.
