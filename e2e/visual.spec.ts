@@ -145,6 +145,9 @@ async function markVolatileText(page: Page): Promise<void> {
       /\b(ago|just now)\b/i,
       /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}\b/,
       /\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/,
+      // "Dec 2026 - Jan 2027", "Nov - Dec 2026": the timeline's title when the
+      // seeded events span two months.
+      /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4}\b/,
       /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,? /,
     ];
     const volatile = (text: string) => patterns.some((p) => p.test(text));
