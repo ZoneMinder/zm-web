@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { averageArea, normalizeScale, reviewCanvasWidth } from './reviewScale';
+import { fitPlacements, scaledCells } from './reviewWall';
+import type { Monitor } from '@/types';
 
 describe('averageArea', () => {
   it('is 0 with no monitors', () => {
@@ -43,5 +45,24 @@ describe('reviewCanvasWidth', () => {
 
   it('never goes below 120px', () => {
     expect(reviewCanvasWidth({ width: 320, height: 240 }, 320 * 240, 0.1)).toBe(120);
+  });
+});
+
+describe('review wall with monitors of unknown size', () => {
+  // Width/Height 0: zmc detects the size at start and zm-api has no figure.
+  const auto = [
+    { id: 1, width: 0, height: 0, orientation: null },
+    { id: 2, width: 0, height: 0, orientation: null },
+  ] as unknown as Monitor[];
+
+  it('Fit fills the wall instead of capping at a few dozen pixels', () => {
+    const placed = fitPlacements(auto, 1891, 704, {})!;
+    // Two 16:9 tiles side by side across 1891 px are about 940 px wide each.
+    expect(Number(placed.get(1)!.width)).toBeGreaterThan(900);
+    expect(Number(placed.get(2)!.width)).toBeGreaterThan(900);
+  });
+
+  it('Scale sizes them as 1080p frames, not at the 120 px floor', () => {
+    expect(scaledCells(auto, 0.5, {}).get(1)!.width).toBe(960);
   });
 });
