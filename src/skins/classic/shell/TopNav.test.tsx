@@ -238,6 +238,15 @@ describe('ClassicTopNav', () => {
     expect(within(nav).getByRole('link', { name: 'Console' })).not.toHaveAttribute('aria-current');
   });
 
+  it('does not mark Montage current on Montage Review, whose path starts the same', () => {
+    pathname = '/montagereview';
+    signIn();
+    renderWithProviders(<ClassicTopNav />);
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('link', { name: 'Montage Review' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Montage' })).not.toHaveAttribute('aria-current');
+  });
+
   it('marks Console current only on the root path, not on every route', () => {
     pathname = '/';
     signIn();
