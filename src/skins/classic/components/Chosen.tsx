@@ -232,14 +232,14 @@ function ChosenMultiple({
         />
       </span>
       {clearButton && (
-        <span className="absolute end-0 top-[2px] z-[1011]">
+        <span className="absolute end-[3px] top-1/2 z-[1011] flex -translate-y-1/2">
           <button
             type="button"
             onClick={() => onChange([])}
             disabled={value.length === 0}
             aria-label={t('Clear {{label}}', { label: label.toLocaleLowerCase() })}
             title={t('Clear {{label}}', { label: label.toLocaleLowerCase() })}
-            className="inline-flex h-6 min-w-6 items-center justify-center rounded-[3px] border border-[#ccc] bg-white/90 text-[#666] hover:border-[#999] hover:bg-[#f0f0f0] hover:text-[#333] disabled:text-[#ccc] disabled:hover:border-[#ccc] disabled:hover:bg-white/90"
+            className="inline-flex h-5 min-w-5 items-center justify-center rounded-[3px] border border-[#ccc] bg-white/90 text-[#666] hover:border-[#999] hover:bg-[#f0f0f0] hover:text-[#333] disabled:text-[#ccc] disabled:hover:border-[#ccc] disabled:hover:bg-white/90"
           >
             <X size={16} aria-hidden />
           </button>
