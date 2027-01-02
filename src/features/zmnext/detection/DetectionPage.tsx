@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { clsx } from 'clsx';
+import { Button } from '@/components/common/Button';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { Zone } from '@/api/zones';
 import type { FormLook } from '../schema/formLook';
 import { errorAt } from '../schema/pluginSchema';
 import { SettingsForm } from '../schema/SettingsForm';
+import { BackToDefaultDialog } from '../pipeline/BackToDefaultDialog';
 import { RunningDetectors } from '../RunningDetectors';
 import { DetectionPicture } from './DetectionPicture';
 import { WorkingLine } from './WorkingLine';
@@ -53,6 +55,11 @@ export function DetectionPage({ page, look }: { page: DetectionPageState; look: 
         <Part title={t('Looks for')} look={look}><LooksFor page={page} look={look} /></Part>
         <Part title={t('Looks in')} look={look}><LooksIn page={page} /></Part>
         <Part title={t('Records')} look={look}><Records page={page} /></Part>
+        {page.detection.hasStages && (
+          <p className="text-sm">
+            <Link to="/monitors/$monitorId/pipeline" params={{ monitorId: String(monitor.id) }} className={LINK}>{t('Advanced: the stages')}</Link>
+          </p>
+        )}
       </div>
     </div>
   );
@@ -81,7 +88,19 @@ function LooksFor({ page, look }: { page: DetectionPageState; look: FormLook }) 
       </p>
     );
   }
-  if (!form) return <RunningDetectors monitor={monitor!} />;
+  if (!form) {
+    return (
+      <>
+        <RunningDetectors monitor={monitor!} hasStages={detection.hasStages} />
+        {detection.stored && page.canEdit && (
+          <>
+            <Button size="sm" className="mt-3" onClick={page.backToDefault.ask} disabled={page.backToDefault.busy}>{t('Back to default')}</Button>
+            <BackToDefaultDialog state={page.backToDefault} />
+          </>
+        )}
+      </>
+    );
+  }
 
   const first = new Set([...form.only].filter((key) => FIRST.has(key)));
   const more = new Set([...form.only].filter((key) => !FIRST.has(key)));
@@ -119,7 +138,7 @@ function LooksIn({ page }: { page: DetectionPageState }) {
   const unused = [...roles.looksIn, ...roles.ignores, ...roles.cancels];
   const rows: [string, Zone[]][] = masked
     ? [[t('Blacked out'), roles.hides], [t('Not used while part of the picture is blacked out'), unused]]
-    : [[t('Ignores'), roles.ignores], [t('Movement here cancels the alarm'), roles.cancels], [t('Blacked out'), roles.hides]];
+    : [[t('Ignores'), roles.ignores], [t('Movement here cancels the alarm'), roles.cancels]];
   return (
     <div className="text-sm text-fg space-y-1.5">
       <p>{!masked && roles.looksIn.length > 0 ? names(roles.looksIn) : t('The whole picture')}</p>

@@ -5,9 +5,10 @@ import { usePipeline } from './usePipeline';
 
 /**
  * What the monitor's pipeline runs, read only: it comes from a zm-api that
- * takes no settings per monitor, or from a pipeline stored for this one.
+ * takes no settings per monitor, or from stages stored for this one, which
+ * have a page of their own (`hasStages`) where the server can show them.
  */
-export function RunningDetectors({ monitor }: { monitor: Monitor }) {
+export function RunningDetectors({ monitor, hasStages }: { monitor: Monitor; hasStages: boolean }) {
   const { t } = useTranslation();
   const { data, isError, isLoading } = usePipeline(monitor);
 
@@ -17,12 +18,13 @@ export function RunningDetectors({ monitor }: { monitor: Monitor }) {
   if (detectors.length === 0) {
     return (
       <p className="text-sm text-fg-muted">
-        {monitor.analysing === 'None' ? t('Nothing is detected while Analysing is None.') : t('This monitor runs no detector.')}
+        {monitor.analysing === 'None' && !data.stored ? t('Nothing is detected while Analysing is None.') : t('This monitor runs no detector.')}
       </p>
     );
   }
   return (
     <>
+      {data.stored && hasStages && <p className="text-sm text-fg-muted mb-3">{t("This monitor runs its own stages. Its detection settings don't apply, and Analysing doesn't decide what it detects.")}</p>}
       {detectors.map((d) => (
         <dl key={d.id} className="grid grid-cols-2 gap-x-6 gap-y-3 mb-3">
           {[
@@ -38,11 +40,13 @@ export function RunningDetectors({ monitor }: { monitor: Monitor }) {
           ))}
         </dl>
       ))}
-      <p className="text-xs text-fg-dim">
-        {data.stored
-          ? t("From the pipeline stored for this monitor. It can't be changed here.")
-          : t("Set in zm-api's configuration for every zm-next monitor. It can't be changed here.")}
-      </p>
+      {!(data.stored && hasStages) && (
+        <p className="text-sm text-fg-muted">
+          {data.stored
+            ? t("From the pipeline stored for this monitor. It can't be changed here.")
+            : t("Set in zm-api's configuration for every zm-next monitor. It can't be changed here.")}
+        </p>
+      )}
     </>
   );
 }
