@@ -50,6 +50,15 @@ describe('clampPan', () => {
   });
 });
 
+describe('usePinchZoom on a touch screen', () => {
+  it('leaves one-finger scrolling to the page until zoomed, and never the page zoom', () => {
+    const { result } = renderHook(() => usePinchZoom<HTMLDivElement>());
+    expect(result.current.style.touchAction).toBe('pan-x pan-y');
+    act(() => result.current.zoomIn());
+    expect(result.current.style.touchAction).toBe('none');
+  });
+});
+
 describe('usePinchZoom — buttons and click-to-zoom', () => {
   /** A mounted div wired to the hook, with a real box for the maths. */
   function mount(clickToZoom: boolean) {

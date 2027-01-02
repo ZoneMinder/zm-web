@@ -18,6 +18,14 @@ silently doing nothing.
   The detection settings moved there from the monitor editor. Monitors on
   zmc are unchanged.
 
+### Fixed
+
+- The watch page on a phone gives the picture the full width, with the details
+  below it. Before, the details kept their width and the picture was about
+  40 px wide.
+- A finger scrolls the page when it starts on the live picture or the event
+  player, and a pinch there zooms the picture and not the page as well.
+
 ## [1.0.0-alpha.1] - 2026-12-28
 
 The first published release of zm-web, ZoneMinder's web interface rewritten
