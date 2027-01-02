@@ -55,7 +55,7 @@ export default function EventSearchPage() {
         {state ? <div className="flex-1 min-h-0 overflow-auto">{state}</div> : (
           <>
             <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 min-h-11 shrink-0 border-b border-border-subtle bg-surface">
-              <form role="search" onSubmit={onSubmit} className="flex items-center gap-2 basis-full sm:basis-0 sm:flex-1 sm:max-w-2xl">
+              <form role="search" onSubmit={onSubmit} className="flex items-center gap-2 basis-full sm:flex-1 sm:max-w-2xl">
                 <div className="relative flex-1 min-w-0">
                   <Search className="absolute start-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-fg-faint" aria-hidden />
                   <input

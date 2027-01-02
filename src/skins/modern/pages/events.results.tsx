@@ -502,7 +502,7 @@ function Table({ s, found }: { s: ResultsPageState; found: ResultsFound }) {
     // A narrow screen stacks the cells of a row, and `display` would take the
     // table's meaning away from a screen reader, so the roles say it.
     <table role="table" aria-label={kinds[found.kind]} className="block w-full text-sm sm:table">
-      <thead role="rowgroup" className="hidden sm:table-header-group sm:sticky sm:top-0 z-10 bg-surface">
+      <thead role="rowgroup" className="hidden sm:table-header-group sticky top-0 z-10 bg-surface">
         <tr role="row" className="border-b border-border-subtle">
           {[t('Time'), t('Monitor'), ...heads].map((head) => (
             <th key={head} role="columnheader" scope="col" className="px-3 py-2 text-start text-xs font-medium text-fg-dim whitespace-nowrap">{head}</th>
