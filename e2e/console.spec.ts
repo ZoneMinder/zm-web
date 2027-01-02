@@ -404,3 +404,31 @@ test.describe('Monitors table', () => {
     await expectPath(page, `/monitors/${SEED.monitors.frontDoor}`);
   });
 });
+
+test('classic: each top menu icon is centred on its label @skin:classic @route:console', async ({ loggedInPage: page }) => {
+  await gotoSkin(page, '/', 'classic');
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await expect(nav.getByRole('link').first()).toBeVisible();
+  // How far each icon's centre is below the middle of its label's capitals.
+  // Centred on the label's line box instead, they sat 1.25 px low.
+  const offsets = await nav.evaluate((el) => {
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    return [...el.querySelectorAll('a')].flatMap((a) => {
+      const icon = a.querySelector('svg');
+      const label = [...a.querySelectorAll('span')].find((s) => !s.querySelector('svg') && s.textContent?.trim());
+      if (!icon || !label) return [];
+      const marker = document.createElement('span');
+      marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+      label.appendChild(marker);
+      const baseline = marker.getBoundingClientRect().top;
+      marker.remove();
+      const cs = getComputedStyle(label);
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const capHeight = ctx.measureText('H').actualBoundingBoxAscent;
+      const box = icon.getBoundingClientRect();
+      return [(box.top + box.bottom) / 2 - (baseline - capHeight / 2)];
+    });
+  });
+  expect(offsets.length).toBeGreaterThan(0);
+  for (const offset of offsets) expect(Math.abs(offset)).toBeLessThan(0.75);
+});
