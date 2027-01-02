@@ -17,8 +17,11 @@ export interface DisplayDimensions {
 export function displayDimensions(
   monitor: { width?: number | null; height?: number | null; orientation?: string | null },
 ): DisplayDimensions {
-  const rawW = monitor.width || 16;
-  const rawH = monitor.height || 9;
+  // Width/Height 0 means zmc detects the size at start, which zm-api does not
+  // report. Montage Review packs and scales by these as pixels, so the
+  // fallback is a 1080p frame rather than a bare 16:9 ratio.
+  const rawW = monitor.width || 1920;
+  const rawH = monitor.height || 1080;
   const norm = (monitor.orientation ?? '').replace(/[_\s]/g, '').toLowerCase();
   const rotationDeg: DisplayDimensions['rotationDeg'] =
     norm === 'rotate90' ? 90 : norm === 'rotate180' ? 180 : norm === 'rotate270' ? 270 : 0;
