@@ -175,7 +175,7 @@ export function ClassicTopNav() {
                     rel="noopener noreferrer"
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded text-sm transition-colors hover:bg-white/10 text-classic-nav-link"
                   >
-                    <span aria-hidden className="leading-none">{item.icon}</span>
+                    <span aria-hidden className="leading-none -translate-y-px">{item.icon}</span>
                     <span>{item.label}</span>
                   </a>
                 ) : (
@@ -194,7 +194,7 @@ export function ClassicTopNav() {
                   )}
                   data-log-state={item.to === '/logs' ? logState : undefined}
                 >
-                  <span aria-hidden className="leading-none">{item.icon}</span>
+                  <span aria-hidden className="leading-none -translate-y-px">{item.icon}</span>
                   <span>{item.label}</span>
                 </Link>
                 )}
@@ -210,13 +210,13 @@ export function ClassicTopNav() {
               onClick={() => setLogoutOpen(true)}
               className="flex items-center gap-1.5 rounded px-2 py-1 text-classic-nav-link hover:bg-white/10 hover:text-classic-nav-fg"
             >
-              <UserRound size={15} aria-hidden />
+              <UserRound size={15} className="-translate-y-px" aria-hidden />
               <span>{username}</span>
             </button>
           )}
           {username && authType !== 'builtin' && (
             <span className="flex items-center gap-1.5 text-classic-nav-link">
-              <UserRound size={15} aria-hidden />
+              <UserRound size={15} className="-translate-y-px" aria-hidden />
               <span>{username}</span>
             </span>
           )}
@@ -232,7 +232,7 @@ export function ClassicTopNav() {
               title={t('Log out')}
               aria-label={t('Log out')}
             >
-              <LogOut size={15} className="rtl:-scale-x-100" aria-hidden />
+              <LogOut size={15} className="-translate-y-px rtl:-scale-x-100" aria-hidden />
             </Button>
           )}
           {can('system', 'View') && <ClassicStatusButton canChange={can('system', 'Edit')} />}
